@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SEE Color Studio</title>
+  <meta name="description" content="เลือกเฉดสี จับคู่สีจากกล้อง และลองเปลี่ยนสีบ้านจากภาพถ่าย ด้วยพัดสี SEE Jorakay">
+  <meta name="theme-color" content="#1f1e1c">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SEE Color">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <button class="icon-btn back" id="backBtn" aria-label="ย้อนกลับ" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="brand"><span class="brand-mark"><img src="img/brand/see-jorakay-logo.png" alt="SEE JORAKAY" width="70" height="30"></span><span class="brand-text">Color Studio</span></div>
+      <h1 class="screen-title" id="screenTitle"></h1>
+      <button class="lang-btn" id="langBtn" aria-label="ภาษา · Language">EN</button>
+      <button class="icon-btn" id="menuBtn" aria-label="เมนูเพิ่มเติม"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    </header>
+
+    <nav class="steps" id="steps" aria-label="ขั้นตอน" hidden></nav>
+
+    <main id="screens">
+      <!-- HOME -->
+      <section class="screen" data-screen="home" data-title="">
+        <div class="hero" id="heroCard">
+          <img src="img/rooms/living-1.jpg" alt="" class="hero-img">
+          <div class="hero-text">
+            <p class="eyebrow">SEE Jorakay · สีจระเข้</p>
+            <h2>ลองทาสีบ้านคุณ<br>ก่อนทาจริง</h2>
+            <p>ถ่ายรูปห้องหรือบ้าน แตะผนัง แล้วเลือกเฉดจากพัดสี</p>
+            <button class="btn primary" data-start>เริ่มเปลี่ยนสีภาพ</button>
+          </div>
+        </div>
+        <div class="quick-grid">
+          <button class="quick bg" data-go="match" style="background-image:url(img/rooms/thumb/commercial-3.jpg)"><span class="qi qi-cam"></span><b>จับคู่สีจากกล้อง</b><small>ส่องสีที่ชอบ ได้ 5 เฉดใกล้สุด</small></button>
+          <button class="quick bg" data-go="fandex" id="quickFan"><span class="qi qi-fan"></span><b>พัดสี</b><small id="quickFanCount">เปิดดูทุกเฉด</small></button>
+          <button class="quick bg" data-go="calc" style="background-image:url(img/rooms/thumb/showroom-4.jpg)"><span class="qi qi-calc"></span><b>คำนวณปริมาณสี</b><small>กี่ลิตร กี่ถัง</small></button>
+          <button class="quick bg" data-go="projects" style="background-image:url(img/rooms/thumb/hotel-9.jpg)"><span class="qi qi-save"></span><b>โปรเจกต์ของฉัน</b><small>ชุดสีและภาพที่บันทึก</small></button>
+          <button class="quick wide bg" data-go="guide" style="background-image:url(img/rooms/thumb/living-11.jpg)"><span class="qi qi-guide"></span><b>ขั้นตอนการทำสี</b><small>เตรียมผนัง · รองพื้น · ทาสี · เคลือบปกป้องผิว · แก้ปัญหาผนัง</small></button>
+        </div>
+        <h3 class="section-h">ชุดสีแนะนำ</h3>
+        <div class="palette-row" id="curated"></div>
+        <h3 class="section-h">ภาพห้องพร้อมทาสี · เลือกหมวด</h3>
+        <div class="cat-grid" id="homeRooms"></div>
+        <button class="contact-card" data-go="contact">
+          <span><small>SEE Jorakay · สีจระเข้</small><b>ปรึกษาเรื่องสีกับเรา</b><small>โทร · LINE · Facebook · Instagram · หาร้าน</small></span>
+          <span class="chev">›</span>
+        </button>
+      </section>
+
+      <!-- FANDEX -->
+      <section class="screen" data-screen="fandex" data-title="พัดสี">
+        <div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="search" type="search" placeholder="ค้นหารหัสสี ชื่อสี หรือรุ่นสี เช่น 1002-Y50R" autocomplete="off"></div>
+        <div class="chips" id="deckChips" role="tablist" aria-label="เลือกพัดสี"></div>
+        <div class="chips small" id="familyChips" aria-label="กลุ่มสี"></div>
+        <div class="fan-hero" id="fanHero" aria-hidden="true"></div>
+        <p class="deck-info" id="deckInfo"></p>
+        <div id="strips" class="strips"></div>
+      </section>
+
+      <!-- MATCH -->
+      <section class="screen dark" data-screen="match" data-title="จับคู่สี">
+        <div class="cam-wrap" id="camWrap">
+          <video id="camVideo" playsinline muted></video>
+          <canvas id="camStill" hidden></canvas>
+          <div class="reticle" id="reticle"><div class="ring"></div><div class="dot"></div></div>
+          <div class="cam-msg" id="camMsg"></div>
+          <div class="match-results" id="matchResults" aria-live="polite"></div>
+          <div class="cam-tools">
+            <button class="round" id="camGallery" aria-label="เลือกรูปจากเครื่อง"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg></button>
+            <button class="shutter" id="camShutter" aria-label="ถ่าย/หยุดภาพ"></button>
+            <button class="round" id="camSettings" aria-label="ตั้งค่าการจับคู่"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+          </div>
+          <div class="cam-sub">
+            <button class="pill" id="wbBtn">เทียบกระดาษขาว</button>
+            <div class="ev-ctl"><button id="evMinus" aria-label="เข้มขึ้น">−</button><button id="evVal" class="ev-val">ความสว่าง</button><button id="evPlus" aria-label="อ่อนลง">+</button></div>
+            <button class="pill tip-btn" id="camTips" aria-label="วิธีถ่ายให้สีตรง">?</button>
+          </div>
+        </div>
+        <input type="file" id="matchFile" accept="image/*" hidden>
+      </section>
+
+      <!-- VISUALIZE -->
+      <section class="screen" data-screen="visualize" data-title="เปลี่ยนสีภาพ">
+        <div class="viz-start" id="vizStart">
+          <h2>เลือกภาพที่จะทาสี</h2>
+          <div class="viz-actions">
+            <button class="big-act" id="vizCamera"><span class="qi qi-cam"></span>ถ่ายรูป</button>
+            <button class="big-act" id="vizPick"><span class="qi qi-img"></span>เลือกจากคลังภาพ</button>
+            <button class="big-act" id="vizSamples"><span class="qi qi-room"></span>ภาพตัวอย่าง</button>
+          </div>
+          <button class="btn ghost" id="vizResume" hidden>กลับไปภาพที่ทำอยู่</button>
+          <p class="muted">ภาพตัวอย่างตามหมวด แบ่งผนังไว้แล้ว แตะทีเดียวทั้งผนัง</p>
+          <div class="cat-grid" id="vizRooms"></div>
+          <p class="tip">เคล็ดลับ: ถ่ายตอนกลางวัน แสงสม่ำเสมอ ให้เห็นผนังเต็ม ๆ จะได้ผลสวยที่สุด</p>
+        </div>
+        <div class="viz-editor" id="vizEditor" hidden>
+          <div class="viz-toolbar">
+            <button class="btn primary sm" id="vizSave">บันทึก</button>
+            <div class="viz-icons">
+              <button class="icon-btn" id="vizUndo" aria-label="ย้อนกลับ"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h11a5 5 0 010 10h-3"/></svg></button>
+              <button class="icon-btn" id="vizRedo" aria-label="ทำซ้ำ"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H9a5 5 0 000 10h3"/></svg></button>
+              <button class="icon-btn" id="vizShare" aria-label="แชร์"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v7a1 1 0 001 1h12a1 1 0 001-1v-7"/></svg></button>
+            </div>
+          </div>
+          <div class="canvas-box" id="canvasBox">
+            <canvas id="vizCanvas"></canvas>
+            <div class="zoom-ctl">
+              <span class="zoom-btns"><button class="zoom-near" id="zoomNear" aria-label="ซูม"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M8.5 11h5M11 8.5v5"/></svg>ซูม</button>
+                <button class="zoom-near" id="vizBefore" aria-pressed="false">ก่อนทา</button></span>
+              <span class="zoom-btns"><span id="zoomLevel"></span>
+                <button class="icon-btn" id="zoomReset" aria-label="พอดีจอ" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+                <button class="icon-btn" id="zoomOut" aria-label="ซูมออก" disabled><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+                <button class="icon-btn" id="zoomIn" aria-label="ซูมเข้า"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button>
+              </span>
+            </div>
+            <div class="light-marks" id="lightMarks"></div>
+            <div class="brush-cursor" id="brushCursor" hidden></div>
+            <div class="toast-inline" id="vizHint">แตะที่ผนังเพื่อเติมสีที่เลือก</div>
+          </div>
+          <div class="viz-side">
+            <div class="viz-tray tray-slots" id="vizPalette" aria-label="ถาดสี"></div>
+            <div class="area-bar" id="vizAreas" hidden></div>
+            <div class="light-panel" id="lightPanel" hidden></div>
+            <div class="paint-panel" id="panel-colour" hidden></div>
+            <div class="paint-panel" id="panel-finish" hidden></div>
+            <div class="paint-panel" id="panel-tools" hidden>
+              <div class="seg tool-seg" role="radiogroup" aria-label="เครื่องมือ">
+                <button class="on" data-tool="fill" role="radio" aria-checked="true">แตะเติมสี</button>
+                <button data-tool="brush" role="radio" aria-checked="false">แปรง</button>
+                <button data-tool="erase" role="radio" aria-checked="false">ยางลบ</button>
+              </div>
+              <div class="viz-sliders">
+                <label><span id="tolLabel">ความกว้างการเติม</span><input type="range" id="vizTol" min="4" max="40" value="16"></label>
+                <label><span>ก่อน · หลัง</span><input type="range" id="vizCompare" min="0" max="100" value="100"></label>
+              </div>
+              <button class="btn ghost wide" id="vizNew">ภาพใหม่</button>
+            </div>
+            <div class="paint-tabs" id="paintTabs" role="tablist" aria-label="เครื่องมือ">
+              <button role="tab" data-ptab2="colour"><svg viewBox="0 0 24 24"><path d="M12 3.5s6 6.4 6 10.5a6 6 0 01-12 0c0-4.100 6-10.500 6-10.500z"/></svg><span>สี</span></button>
+              <button role="tab" data-ptab2="finish"><svg viewBox="0 0 24 24"><path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"/></svg><span>ลาย</span></button>
+              <button role="tab" data-ptab2="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M18.400 5.600L17 7M7 17l-1.400 1.400"/></svg><span>แสง</span></button>
+              <button role="tab" data-ptab2="tools"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span>เครื่องมือ</span></button>
+            </div>
+            <div class="step-foot" id="lightFoot">
+              <button class="btn ghost" id="lightSkip">ข้าม</button>
+              <button class="btn primary" id="lightNext">ถัดไป: เริ่มทาสี →</button>
+            </div>
+          </div>
+        </div>
+        <input type="file" id="vizFile" accept="image/*" hidden>
+        <input type="file" id="vizCamFile" accept="image/*" capture="environment" hidden>
+      </section>
+
+      <!-- PROJECTS -->
+      <section class="screen" data-screen="projects" data-title="โปรเจกต์ของฉัน">
+        <div class="proj-head" id="projHead"></div>
+        <div class="chips" id="projTabs" hidden>
+          <button class="chip on" data-ptab="all">ทั้งหมด</button>
+          <button class="chip" data-ptab="image">ภาพที่ทาสี</button>
+          <button class="chip" data-ptab="palette">ชุดสี</button>
+          <button class="chip" data-ptab="match">ผลจับคู่สี</button>
+        </div>
+        <div id="projList" class="proj-list"></div>
+      </section>
+
+      <!-- CALCULATOR -->
+      <section class="screen" data-screen="calc" data-title="คำนวณปริมาณสี">
+        <form id="calcForm" class="card form">
+          <label>รุ่นสี<select id="calcProduct"></select></label>
+          <div class="row2">
+            <label>ความกว้างผนังรวม (ม.)<input type="number" id="calcW" inputmode="decimal" min="0" step="0.1" value="4"></label>
+            <label>ความสูง (ม.)<input type="number" id="calcH" inputmode="decimal" min="0" step="0.1" value="2.7"></label>
+          </div>
+          <div class="row2">
+            <label>ประตู (บาน)<input type="number" id="calcDoors" inputmode="numeric" min="0" value="1"></label>
+            <label>หน้าต่าง (บาน)<input type="number" id="calcWins" inputmode="numeric" min="0" value="1"></label>
+          </div>
+          <div class="row2">
+            <label>จำนวนรอบที่ทา<input type="number" id="calcCoats" inputmode="numeric" min="1" max="4" value="2"></label>
+            <label>อัตราทา (ตร.ม./ลิตร/รอบ)<input type="number" id="calcCov" inputmode="decimal" min="1" step="0.5" value="10"></label>
+          </div>
+          <p class="muted small">อัตราทาจริงดูที่ฉลากผลิตภัณฑ์ · ค่าเริ่มต้นเป็นค่าประมาณสำหรับสีน้ำทั่วไป</p>
+        </form>
+        <div class="card result" id="calcResult"></div>
+      </section>
+
+      <!-- CONTACT (〶008) -->
+      <section class="screen" data-screen="rooms" data-title="ภาพห้องพร้อมทาสี">
+        <p class="muted small rooms-intro">ภาพทุกภาพแบ่งผนังไว้แล้ว แตะผนังครั้งเดียว สีหรือลายจะลงเต็มผนังพอดีขอบ ไม่เลอะส่วนอื่น</p>
+        <div class="chips" id="roomCats"></div>
+        <div class="room-grid" id="roomGrid"></div>
+        <p class="credit">ภาพถ่ายจาก Unsplash (ใช้ได้ฟรีตามสัญญาอนุญาต Unsplash) · ชื่อช่างภาพอยู่ในหน้ารายละเอียดของแต่ละภาพ · ภาพที่มีคำว่า "ภาพ AI" สร้างด้วย AI</p>
+      </section>
+
+      <!-- STEP 1: look at the photo · STEP 2: pick colours -->
+      <section class="screen" data-screen="photo" data-title="เลือกภาพ">
+        <div id="photoBody" class="photo-body"></div>
+      </section>
+
+      <section class="screen" data-screen="colours" data-title="เลือกสี">
+        <div id="colourBody"></div>
+        <div class="tray" id="tray"></div>
+      </section>
+
+      <section class="screen" data-screen="guide" data-title="ขั้นตอนการทำสี">
+        <div id="guideBody"></div>
+      </section>
+
+      <section class="screen" data-screen="contact" data-title="ติดต่อเรา">
+        <div id="contactBody"></div>
+      </section>
+
+      <!-- MORE -->
+      <section class="screen" data-screen="more" data-title="เพิ่มเติม">
+        <div class="card list">
+          <button class="row" data-go="contact"><span>ติดต่อ SEE Jorakay</span><b>โทร · LINE · โซเชียล ›</b></button>
+          <a class="row" href="https://www.seejorakay.com/distributor" target="_blank" rel="noopener"><span>หาร้านค้า SEE SHOP</span><b>เปิดเว็บ</b></a>
+          <a class="row" href="https://www.seejorakay.com/color-chart" target="_blank" rel="noopener"><span>สั่งซื้อสีออนไลน์</span><b>seejorakay.com</b></a>
+        </div>
+        <div class="card">
+          <h3>ภาษา · Language</h3>
+          <div class="lang-seg"><button data-lang="th">ไทย</button><button data-lang="en">English</button></div>
+        </div>
+        <div class="card">
+          <h3>เกี่ยวกับข้อมูลสี</h3>
+          <p id="aboutData" class="small"></p>
+          <p class="small muted">สีบนจอแต่ละเครื่องแสดงต่างกัน ก่อนสั่งซื้อจริงควรเทียบกับพัดสีหรือแผ่นตัวอย่างสีจริงเสมอ</p>
+        </div>
+        <div class="card">
+          <h3>ติดตั้งแอปลงเครื่อง</h3>
+          <p class="small">Android/Windows: กดปุ่ม "ติดตั้ง" ในเบราว์เซอร์ · iPhone/iPad: เปิดใน Safari กดปุ่มแชร์ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"</p>
+          <button class="btn primary" id="installBtn" hidden>ติดตั้งแอป</button>
+        </div>
+        <p class="version">SEE Color Studio V.0 · ต้นแบบ</p>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="เมนูหลัก">
+      <button data-tab="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg><span>หน้าแรก</span></button>
+      <button data-tab="fandex"><svg viewBox="0 0 24 24"><path d="M12 21L5 6l3-2 4 17"/><path d="M12 21l7-15-3-2-4 17"/><path d="M12 21V4"/></svg><span>พัดสี</span></button>
+      <button data-tab="match" class="tab-main"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><span>จับคู่สี</span></button>
+      <button data-tab="visualize"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></svg><span>เปลี่ยนสีภาพ</span></button>
+      <button data-tab="projects"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10a1 1 0 01-1 1H4a1 1 0 01-1-1z"/></svg><span>โปรเจกต์</span></button>
+    </nav>
+
+    <!-- colour detail / pickers live in one bottom sheet -->
+    <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden>
+      <div class="sheet-handle"></div>
+      <div id="sheetBody"></div>
+    </div>
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

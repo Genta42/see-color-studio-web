@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <!-- Original illustration for SEE Color Studio: paintable two-storey house front -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9cc8e6"/><stop offset="1" stop-color="#e3f0f6"/>
+    </linearGradient>
+    <linearGradient id="wallA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1eee8"/><stop offset="1" stop-color="#e2ded6"/>
+    </linearGradient>
+    <linearGradient id="wallB" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b7b2aa"/><stop offset="1" stop-color="#a9a49c"/>
+    </linearGradient>
+    <linearGradient id="wallC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9d4cb"/><stop offset="1" stop-color="#cbc5bb"/>
+    </linearGradient>
+    <linearGradient id="lawn" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fae63"/><stop offset="1" stop-color="#5e8f47"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5d7686"/><stop offset="1" stop-color="#2f4452"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="900" fill="url(#sky)"/>
+  <ellipse cx="260" cy="150" rx="120" ry="34" fill="#fff" opacity="0.8"/>
+  <ellipse cx="930" cy="110" rx="150" ry="30" fill="#fff" opacity="0.7"/>
+  <!-- trees behind -->
+  <g fill="#4f7d4a"><circle cx="90" cy="520" r="110"/><circle cx="1120" cy="500" r="120"/><circle cx="1040" cy="560" r="90"/></g>
+  <!-- ground -->
+  <rect y="720" width="1200" height="180" fill="url(#lawn)"/>
+  <polygon points="520,720 700,720 820,900 420,900" fill="#cfc8bc"/>
+  <!-- ground floor main block -->
+  <rect x="200" y="470" width="560" height="250" fill="url(#wallA)"/>
+  <!-- garage / side block -->
+  <rect x="760" y="520" width="260" height="200" fill="url(#wallB)"/>
+  <rect x="790" y="575" width="200" height="145" fill="#e9e6e0"/>
+  <g stroke="#cfcac2" stroke-width="3"><line x1="790" y1="610" x2="990" y2="610"/><line x1="790" y1="645" x2="990" y2="645"/><line x1="790" y1="680" x2="990" y2="680"/></g>
+  <rect x="750" y="505" width="280" height="18" fill="#3c3b39"/>
+  <!-- upper floor -->
+  <rect x="260" y="250" width="470" height="220" fill="url(#wallC)"/>
+  <rect x="560" y="250" width="170" height="220" fill="url(#wallB)"/>
+  <!-- roofs -->
+  <polygon points="230,250 495,140 760,250" fill="#3c3b39"/>
+  <rect x="180" y="455" width="600" height="18" fill="#3c3b39"/>
+  <!-- windows upper -->
+  <rect x="300" y="300" width="200" height="120" fill="url(#glass)" stroke="#f5f3ef" stroke-width="8"/>
+  <line x1="400" y1="300" x2="400" y2="420" stroke="#f5f3ef" stroke-width="6"/>
+  <rect x="590" y="300" width="110" height="140" fill="url(#glass)" stroke="#f5f3ef" stroke-width="8"/>
+  <!-- balcony rail -->
+  <g stroke="#2f2e2c" stroke-width="4"><line x1="560" y1="440" x2="740" y2="440"/>
+  <line x1="580" y1="440" x2="580" y2="470"/><line x1="620" y1="440" x2="620" y2="470"/><line x1="660" y1="440" x2="660" y2="470"/><line x1="700" y1="440" x2="700" y2="470"/></g>
+  <!-- ground windows + door -->
+  <rect x="240" y="530" width="230" height="140" fill="url(#glass)" stroke="#f5f3ef" stroke-width="8"/>
+  <line x1="355" y1="530" x2="355" y2="670" stroke="#f5f3ef" stroke-width="6"/>
+  <rect x="560" y="540" width="110" height="180" fill="#7a5638"/>
+  <circle cx="650" cy="635" r="6" fill="#d9c27a"/>
+  <rect x="540" y="520" width="150" height="14" fill="#3c3b39"/>
+  <!-- shrubs -->
+  <g fill="#3f6e3b"><ellipse cx="250" cy="720" rx="70" ry="34"/><ellipse cx="460" cy="722" rx="60" ry="30"/><ellipse cx="740" cy="722" rx="40" ry="24"/></g>
+</svg>
