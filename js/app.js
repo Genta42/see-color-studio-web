@@ -8,6 +8,8 @@ import { bestCans, netArea, litresNeeded } from './calc.js';
 import { FINISHES, customFinishes, finish, drawPreview, addCustomFinish, removeCustomFinish, setFinishGain, finishGain } from './textures.js';
 import { SEE_CONTACT } from './contact.js';
 import { ROOM_CATS, ROOMS, roomSrc, roomThumb, roomAreasSrc } from './rooms.js';
+// rooms marked hide were replaced by better photos: kept only so saved projects still open (ℂ 2026-12-21)
+const SHOWN = ROOMS.filter(r => !r.hide);
 import { PAINT_GROUPS, PAINT_MODELS, DEFAULT_PAINT, isPlainPaint, shadeAllowed, toneOf, toneMatches, TONES, MOODS, moodsFor, isOutside, paintFits, useLabel, placeOfRoom, PLACE } from './paint.js';
 import { LIGHTS, lightById, kelvinHex, sceneOp, findLamps, wallWash, seatFixture, hasEaves, metreOf, FIXTURES, NIGHT_FROM, DAY, dayName } from './light.js';
 import { STEPS, TRAY_MAX, traySet, trayAdd, wallShades } from './flow.js';
@@ -765,7 +767,7 @@ function renderPhoto() {
     h('h2', {}, r.note || roomCatName(r)),
     h('p', { class: 'muted small' }, `${PLACE[P.place].th} · แบ่งผนังไว้แล้ว แตะทีเดียวทาได้ทั้งผนัง`),
     h('div', { class: 'area-list' }, r.areas.map((a, i) => h('span', {}, h('i', { style: { background: AREA_TINTS[i % AREA_TINTS.length] } }), h('span', {}, a.name)))),
-    r.ai ? h('p', { class: 'credit' }, 'ภาพสร้างด้วย AI (Canva) · ใช้เป็นภาพตัวอย่าง')
+    r.ai ? null // ∆ 2026-12-21: no AI label in the app (the data still marks ai: true)
       : h('p', { class: 'credit' }, 'ภาพโดย ', h('a', { href: 'https://unsplash.com/photos/' + r.page, target: '_blank', rel: 'noopener' }, '@' + r.by), ' · Unsplash'),
     h('div', { class: 'step-foot' }, other, h('button', { class: 'btn primary', onclick: () => usePick(P.place) }, 'ใช้ภาพนี้ →')));
   drawAreas(cv, r).catch(() => toast('เปิดภาพไม่ได้ ลองใหม่อีกครั้ง'));
@@ -1546,11 +1548,11 @@ function roomCard(r, label) {
 
 // home + "เปลี่ยนสีภาพ": every category as a tile; one tap opens that category's photos
 function renderRoomStrips() {
-  const cats = ROOM_CATS.filter(c => ROOMS.some(r => r.cat === c.id));
+  const cats = ROOM_CATS.filter(c => SHOWN.some(r => r.cat === c.id));
   for (const id of ['homeRooms', 'vizRooms']) {
     const grid = $('#' + id); if (!grid) continue;
     put(grid, cats.map(c => {
-      const list = ROOMS.filter(x => x.cat === c.id);
+      const list = SHOWN.filter(x => x.cat === c.id);
       return h('button', { class: 'cat-tile', onclick: () => openRoomCat(c.id) },
         h('img', { src: roomThumb(list[0]), alt: '', loading: 'lazy' }), h('b', {}, c.th), h('small', {}, `${list.length} ภาพ`));
     }));
@@ -1559,13 +1561,13 @@ function renderRoomStrips() {
 function openRoomCat(id) { state.roomCat = id; prefs.set('roomCat', id); go('rooms'); }
 
 function renderRooms() {
-  const cats = ROOM_CATS.filter(c => ROOMS.some(r => r.cat === c.id));
+  const cats = ROOM_CATS.filter(c => SHOWN.some(r => r.cat === c.id));
   if (!cats.some(c => c.id === state.roomCat)) state.roomCat = cats[0]?.id;
   $('#screenTitle').textContent = cats.find(c => c.id === state.roomCat)?.th || 'ภาพห้องพร้อมทาสี';
   put($('#roomCats'), cats.map(c => h('button', { class: 'chip' + (c.id === state.roomCat ? ' on' : ''),
     onclick: () => { state.roomCat = c.id; prefs.set('roomCat', c.id); renderRooms(); } }, c.th)));
   $('#roomCats .chip.on')?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  put($('#roomGrid'), ROOMS.filter(r => r.cat === state.roomCat).map(r => roomCard(r, r.areas.length + ' พื้นที่')));
+  put($('#roomGrid'), SHOWN.filter(r => r.cat === state.roomCat).map(r => roomCard(r, r.areas.length + ' พื้นที่')));
 }
 
 async function reopenProject(p) {

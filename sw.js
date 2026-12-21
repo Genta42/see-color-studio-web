@@ -1,5 +1,5 @@
 // SEE Color Studio · offline support. Bump VERSION whenever app files change.
-const VERSION = 'scs-v1.8';
+const VERSION = 'scs-v1.9';
 const CORE = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
   'js/app.js', 'js/i18n.js', 'js/i18n-more.js', 'js/paint.js', 'js/flow.js', 'js/native.js', 'js/light.js', 'js/guide.js', 'js/color.js', 'js/db.js', 'js/visualizer.js', 'js/store.js', 'js/calc.js', 'js/textures.js', 'js/contact.js', 'js/rooms.js',

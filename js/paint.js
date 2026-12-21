@@ -91,7 +91,7 @@ export const MOODS_FOR = {
   spa: { warm: ['sand', 'warm', 'clay', 'honey'], cool: ['sage', 'mint', 'grey', 'sky'] },
 };
 // photos of outside walls in categories that are mostly inside (shops, cafés, hotels)
-const OUTSIDE_ROOMS = new Set(['commercial-6', 'commercial-7', 'hotel-5', 'hotel-7', 'hotel-8']);
+const OUTSIDE_ROOMS = new Set(['commercial-6', 'commercial-7', 'hotel-5', 'hotel-7', 'hotel-8', 'hotel-16', 'hotel-18', 'commercial-9']);
 export const isOutside = cat => cat === 'exterior' || cat === 'highrise';
 export const placeOfRoom = r => (isOutside(r.cat) || OUTSIDE_ROOMS.has(r.id) ? 'out' : 'in');
 export const moodsFor = (cat, tone) => (MOODS_FOR[cat] || (isOutside(cat) ? OUTSIDE : INSIDE))[tone];

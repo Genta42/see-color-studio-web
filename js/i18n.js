@@ -28,7 +28,7 @@ const D = new Map(Object.entries({
   'ถ่ายรูปห้องหรือบ้าน แตะผนัง แล้วเลือกเฉดจากพัดสี': 'Take a photo of a room or house, tap a wall, and pick a shade from the fan deck',
   'เริ่มเปลี่ยนสีภาพ': 'Start painting a photo', 'ภาพห้องพร้อมทาสี · เลือกหมวด': 'Ready-to-paint photos · choose a category',
   'ภาพทุกภาพแบ่งผนังไว้แล้ว แตะผนังครั้งเดียว สีหรือลายจะลงเต็มผนังพอดีขอบ ไม่เลอะส่วนอื่น': 'Every photo has its walls marked out. One tap fills the whole wall up to its edges, without spilling elsewhere.',
-  'ภาพถ่ายจาก Unsplash (ใช้ได้ฟรีตามสัญญาอนุญาต Unsplash) · ชื่อช่างภาพอยู่ในหน้ารายละเอียดของแต่ละภาพ · ภาพที่มีคำว่า "ภาพ AI" สร้างด้วย AI': 'Photos from Unsplash (free under the Unsplash License) · photographer credits are on each photo · photos marked "AI image" were made with AI',
+  'ภาพถ่ายจาก Unsplash ใช้ได้ฟรีตามสัญญาอนุญาต Unsplash · ชื่อช่างภาพอยู่ในหน้ารายละเอียดของแต่ละภาพ': 'Photos from Unsplash are free under the Unsplash License · photographer credits are on each photo',
   'ส่องสีที่ชอบ ได้ 5 เฉดใกล้สุด': 'Point at a colour, get the 5 closest shades', 'จับคู่สีจากกล้อง': 'Match a colour with the camera',
   'เปิดดูทุกเฉด': 'Browse every shade', 'กี่ลิตร กี่ถัง': 'How many litres and cans', 'ปรึกษาเรื่องสีกับเรา': 'Talk to us about colour',
   'โทร · LINE · Facebook · Instagram · หาร้าน': 'Call · LINE · Facebook · Instagram · Find a store',
@@ -174,7 +174,7 @@ const D = new Map(Object.entries({
   'ผนังห้อง': 'Room wall', 'ผนังอาคาร': 'Building wall', 'ผนังเสาใหญ่': 'Large column wall', 'ผนังเหลือง': 'Yellow wall', 'ผนังโรงรถ': 'Garage wall',
   'กรอบหน้าต่างสีแดง': 'Red window frames', 'แถบชมพู': 'Pink band', 'แถบฟ้า': 'Blue band', 'แผงสีส้ม': 'Orange panel', 'โครงอาคาร': 'Building frame',
   // walls marked 2026-12-20 (〶008 · hotels, spas and the rest of the library)
-  'ผนังชั้นบน': 'Upper-floor wall', 'ผนังชั้นล่าง': 'Ground-floor wall', 'รั้ว': 'Fence', 'ผนังกรอบชั้นบน': 'Upper-floor frame', 'ผนังหลัง': 'Back wall',
+  'ผนังชั้นบน': 'Upper-floor wall', 'ผนังชั้นล่าง': 'Ground-floor wall', 'รั้ว': 'Fence', 'ผนังกรอบชั้นบน': 'Upper-floor frame', 'ผนังหลัง': 'Back wall', 'ผนังจั่ว': 'Gable wall', 'ผนังช่วงกลาง': 'Middle wall', 'ผนังหลังเคาน์เตอร์': 'Wall behind the counter',
   'ผนังอาคารหลัก': 'Main building wall', 'ผนังอาคารรอง': 'Second building wall', 'กรอบอาคารสีขาว': 'White building frame', 'ผนังสี': 'Coloured wall',
   'ผนังกลาง': 'Middle wall', 'ผนังกล่องชั้นบน': 'Upper box wall', 'ผนังตึกที่ 1': 'Building 1 wall', 'ผนังตึกที่ 2': 'Building 2 wall', 'ผนังตึกที่ 3': 'Building 3 wall',
   'ผนังระเบียง': 'Balcony wall', 'ผนังหน้าตึก': 'Building front', 'ผนังลายคาด': 'Striped wall', 'ผนังตึกแถวกลาง': 'Middle shophouse wall',
@@ -243,7 +243,6 @@ for (const f of FIXTURES) D.set(f.th, f.en);
 for (const [th, en] of [
   ['ช่วงเวลา', 'Time of day'], ['หลอดไฟในห้อง', 'Room lights'], ['ไม่เปิดไฟ', 'Lights off'], ['ความแรงไฟ', 'Light strength'],
   ['ปิดไฟทุกดวง', 'All lights off'], ['ปิดไฟดวงนี้แล้ว', 'Light switched off'],
-  ['ภาพสร้างด้วย AI (Canva) · ใช้เป็นภาพตัวอย่าง', 'AI-generated image (Canva) · sample picture'],
   ['ค่ำแล้ว เปิดไฟให้อัตโนมัติ · แตะไฟเพื่อปิด', 'Evening: lights switched on for you · tap a light to turn it off'],
   ['ค่ำแล้ว เปิดไฟในห้องให้อัตโนมัติ', 'Evening: room lights switched on for you'],
   ['กลางวันไม่ต้องเปิดไฟ · ปิดไฟให้แล้ว', 'Daytime needs no lights · lights switched off'],
