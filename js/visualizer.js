@@ -55,7 +55,7 @@ export class Painter {
     const d = c.getImageData(0, 0, this.w, this.h).data, label = new Uint8Array(this.w * this.h);
     for (let i = 0; i < label.length; i++) { const k = Math.round(d[i * 4] / 40); label[i] = k <= names.length ? k : 0; }
     this.areaLabel = label; this.areaNames = names; this.areaMasks = [];
-    this.wallMask = feather(label.map(v => (v ? 1 : 0)), this.w, this.h); // all walls together, for the light tool
+    this.wallMask = edgeMask(label.map(v => (v ? 1 : 0)), this.L, this.A, this.B, this.w, this.h); // all walls together, for the light tool
   }
 
   areaAt(x, y) {
@@ -68,7 +68,7 @@ export class Painter {
     if (!this.areaMasks[k]) {
       const m = new Uint8Array(this.areaLabel.length);
       for (let i = 0; i < m.length; i++) m[i] = this.areaLabel[i] === k ? 1 : 0;
-      this.areaMasks[k] = feather(m, this.w, this.h);
+      this.areaMasks[k] = edgeMask(m, this.L, this.A, this.B, this.w, this.h);
     }
     return this.areaMasks[k];
   }
@@ -353,4 +353,55 @@ function feather(m, w, h) {
     o[y * w + x] = Math.round(255 * s / n);
   }
   return o;
+}
+
+// mean over a (2r+1)² window, clipped at the picture's edges (separable running sums)
+function boxMean(src, w, h, r) {
+  const tmp = new Float32Array(src.length), out = new Float32Array(src.length);
+  for (let y = 0; y < h; y++) {
+    const o = y * w; let s = 0;
+    for (let x = 0; x <= Math.min(r, w - 1); x++) s += src[o + x];
+    for (let x = 0; x < w; x++) {
+      tmp[o + x] = s / (Math.min(w - 1, x + r) - Math.max(0, x - r) + 1);
+      if (x + r + 1 < w) s += src[o + x + r + 1];
+      if (x - r >= 0) s -= src[o + x - r];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let y = 0; y <= Math.min(r, h - 1); y++) s += tmp[y * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = s / (Math.min(h - 1, y + r) - Math.max(0, y - r) + 1);
+      if (y + r + 1 < h) s += tmp[(y + r + 1) * w + x];
+      if (y - r >= 0) s -= tmp[(y - r) * w + x];
+    }
+  }
+  return out;
+}
+
+// Edge-true alpha for a pre-drawn wall. The drawn map can be a few pixels off at a lamp, plant or sofa,
+// which smears paint onto the object or leaves a pale rim of old wall (ℂ 2026-12-21, ∆: "หยอดสีไม่เนียน
+// ไม่ครบ หรือดูเปรอะเลอะ"). Within B px of the map's edge each pixel is placed by its own colour, on the
+// line from the nearby object's colour (0) to the nearby wall's colour (1), both averaged from the photo
+// just beyond that band. Where the two look alike, or one side has no samples, the drawn edge stays.
+export function edgeMask(m, L, A, Bc, w, h, B = 3, R = 7, minDE = 8) {
+  const n = m.length, soft = feather(m, w, h), p = new Float32Array(n);
+  for (let i = 0; i < n; i++) p[i] = m[i] ? 1 : 0;
+  const near = boxMean(p, w, h, B);
+  const cw = new Float32Array(n), co = new Float32Array(n);
+  for (let i = 0; i < n; i++) { cw[i] = near[i] >= 0.999 ? 1 : 0; co[i] = near[i] <= 0.001 ? 1 : 0; }
+  const prod = (c, v) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = c[i] * v[i]; return boxMean(o, w, h, R); };
+  const nw = boxMean(cw, w, h, R), no = boxMean(co, w, h, R);
+  const wl = prod(cw, L), wa = prod(cw, A), wb = prod(cw, Bc), ol = prod(co, L), oa = prod(co, A), ob = prod(co, Bc);
+  const out = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    out[i] = soft[i];
+    if (cw[i] || co[i] || nw[i] < 0.02 || no[i] < 0.02) continue;
+    const Wl = wl[i] / nw[i], Wa = wa[i] / nw[i], Wb = wb[i] / nw[i], Ol = ol[i] / no[i], Oa = oa[i] / no[i], Ob = ob[i] / no[i];
+    const dl = Wl - Ol, da = Wa - Oa, db = Wb - Ob, dd = dl * dl + da * da + db * db;
+    if (dd < minDE * minDE) continue;
+    const t = ((L[i] - Ol) * dl + (A[i] - Oa) * da + (Bc[i] - Ob) * db) / dd;
+    out[i] = t <= 0.1 ? 0 : t >= 0.9 ? 255 : Math.round(255 * (t - 0.1) / 0.8);
+  }
+  return out;
 }
