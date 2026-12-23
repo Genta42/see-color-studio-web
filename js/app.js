@@ -13,8 +13,9 @@ const SHOWN = ROOMS.filter(r => !r.hide);
 import { PAINT_GROUPS, PAINT_MODELS, DEFAULT_PAINT, isPlainPaint, shadeAllowed, toneOf, toneMatches, TONES, MOODS, moodsFor, isOutside, paintFits, useLabel, placeOfRoom, PLACE } from './paint.js';
 import { LIGHTS, lightById, kelvinHex, sceneOp, findLamps, wallWash, seatFixture, hasEaves, metreOf, FIXTURES, NIGHT_FROM, DAY, dayName } from './light.js';
 import { STEPS, TRAY_MAX, traySet, trayAdd, wallShades } from './flow.js';
-import { appShare } from './native.js';
+import { inApp, appShare } from './native.js';
 import { canShoot, setupShoot } from './shoot.js';
+import { hostApp, wayOut, refusedText } from './outside.js';
 import { readPhoto, askWall, wallMaskOf, finds, canFind } from './autowall.js';
 import { SYSTEMS, PREP, PRIMERS, COATS, SOLUTIONS, GUIDE_SOURCE } from './guide.js';
 
@@ -292,7 +293,9 @@ const video = $('#camVideo'), still = $('#camStill');
 async function startMatch() {
   renderWbButton(); renderEv();
   if (state.match.frozen) { sampleStillAt(); return; }
+  const refused = () => { const r = refusedHere('match'); if (r) camMessage(r.text, h('div', { class: 'way-out' }, r.link ? h('a', { class: 'btn', href: r.link }, 'เปิดในเบราว์เซอร์') : null, h('button', { class: 'btn', onclick: copyLink }, 'คัดลอกลิงก์'))); return !!r; };
   if (!navigator.mediaDevices?.getUserMedia) {
+    if (refused()) return;
     camMessage('เบราว์เซอร์นี้เปิดกล้องสดไม่ได้ กดปุ่มรูปภาพด้านซ้ายเพื่อถ่ายหรือเลือกรูปแทน');
     return;
   }
@@ -305,6 +308,7 @@ async function startMatch() {
     video.hidden = false; still.hidden = true;
     clearInterval(cam.timer); cam.timer = setInterval(liveSample, 280);
   } catch (err) {
+    if (refused()) return;
     camMessage(err.name === 'NotAllowedError'
       ? 'ยังไม่ได้อนุญาตใช้กล้อง เปิดสิทธิ์กล้องให้เว็บนี้ หรือกดปุ่มรูปภาพเพื่อเลือกรูปแทน'
       : 'เปิดกล้องไม่ได้ กดปุ่มรูปภาพด้านซ้ายเพื่อถ่ายหรือเลือกรูปแทน');
@@ -317,7 +321,17 @@ function stopCamera() {
   cam.stream = null;
 }
 
-function camMessage(t) { $('#camMsg').textContent = t; }
+function camMessage(t, ...more) { put($('#camMsg'), t, more); }
+// inside another app (LINE, Facebook …) the camera may be refused whatever the user allows: { text, link out of there } (js/outside.js)
+function refusedHere(screen) {
+  const host = inApp ? null : hostApp(navigator.userAgent); if (!host) return null;
+  const link = wayOut(navigator.userAgent, location.href, screen);
+  return { link, text: refusedText(host.name, link) };
+}
+async function copyLink() {
+  const url = location.origin + location.pathname;
+  try { await navigator.clipboard.writeText(url); toast('คัดลอกลิงก์แล้ว'); } catch { toast(url, 8000); }
+}
 
 function averageRgb(ctx, cx, cy, r) {
   const x0 = Math.max(0, Math.round(cx - r)), y0 = Math.max(0, Math.round(cy - r));
@@ -1029,8 +1043,9 @@ for (const id of ['vizFile', 'vizCamFile']) $('#' + id).addEventListener('change
 });
 $('#vizPick').addEventListener('click', () => $('#vizFile').click());
 // the camera opens inside the app; browsers without live camera still get the device's own (ℂ 〶010)
-const shoot = setupShoot({ page: $('#shoot'), video: $('#shootVideo'), msg: $('#shootMsg'), help: $('#shootHelp'), shutter: $('#shootShutter'), flip: $('#shootFlip'), retry: $('#shootRetry'), close: $('#shootClose') }, pickFile);
-$('#vizCamera').addEventListener('click', () => (canShoot() ? shoot.open() : $('#vizCamFile').click()));
+const shoot = setupShoot({ page: $('#shoot'), video: $('#shootVideo'), msg: $('#shootMsg'), help: $('#shootHelp'), shutter: $('#shootShutter'), flip: $('#shootFlip'), retry: $('#shootRetry'), close: $('#shootClose'), native: $('#shootNative'), out: $('#shootOut'), copy: $('#shootCopy') }, pickFile, () => refusedHere('visualize'));
+$('#shootCopy').addEventListener('click', copyLink);
+$('#vizCamera').addEventListener('click', () => (canShoot() || refusedHere() ? shoot.open() : $('#vizCamFile').click()));
 $('#shootNative').addEventListener('click', () => { shoot.close(); $('#vizCamFile').click(); });
 $('#shootPick').addEventListener('click', () => { shoot.close(); $('#vizFile').click(); });
 $('#vizNew').addEventListener('click', startFlow);

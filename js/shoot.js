@@ -19,11 +19,19 @@ export function grab(video) {
 }
 
 // ui = the elements of the camera page (see index.html) · onPhoto(file) gets the picture
-export function setupShoot(ui, onPhoto) {
+// refused() = { text, link } when another app holds the page and keeps the camera from it (js/outside.js), else null
+export function setupShoot(ui, onPhoto, refused = () => null) {
   let stream = null, facing = 'environment', turn = 0; // turn: a start that was closed or replaced meanwhile must not leave the camera on
   const stop = () => { turn++; stream?.getTracks().forEach(t => t.stop()); stream = null; ui.video.srcObject = null; };
   const message = (text, failed) => {
     ui.msg.textContent = text; ui.msg.parentElement.hidden = !text; ui.help.hidden = !failed; ui.shutter.disabled = !!text;
+  };
+  // trying again, or the device's camera (a photo list in there), would not help inside another app: show the way out instead
+  const fail = name => {
+    const r = refused();
+    message(r ? r.text : failText(name), true);
+    ui.retry.hidden = ui.native.hidden = !!r; ui.out.hidden = !r?.link; ui.copy.hidden = !r;
+    if (r?.link) ui.out.href = r.link;
   };
   async function start() {
     stop(); const mine = turn;
@@ -34,13 +42,13 @@ export function setupShoot(ui, onPhoto) {
       if (mine !== turn) { s.getTracks().forEach(t => t.stop()); return; }
       stream = s; ui.video.srcObject = s; await ui.video.play();
       if (mine !== turn) return;
-      s.getVideoTracks()[0].addEventListener('ended', () => { if (stream === s) { stop(); message(failText('NotReadableError'), true); } });
+      s.getVideoTracks()[0].addEventListener('ended', () => { if (stream === s) { stop(); fail('NotReadableError'); } });
       message('');
       const cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
       if (mine === turn) ui.flip.hidden = cams.length < 2;
     } catch (e) {
       s?.getTracks().forEach(t => t.stop());
-      if (mine === turn) { stop(); message(failText(e.name), true); }
+      if (mine === turn) { stop(); fail(e.name); }
     }
   }
   function close() { stop(); ui.page.hidden = true; document.body.classList.remove('shooting'); }
@@ -52,7 +60,7 @@ export function setupShoot(ui, onPhoto) {
   ui.shutter.addEventListener('click', async () => {
     if (!stream || !ui.video.videoWidth) return;
     ui.shutter.disabled = true;
-    try { const f = await grab(ui.video); close(); onPhoto(f); } catch { message(failText(), true); }
+    try { const f = await grab(ui.video); close(); onPhoto(f); } catch { fail(); }
   });
   // leaving the app frees the camera; coming back opens it again
   document.addEventListener('visibilitychange', () => {

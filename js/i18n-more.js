@@ -27,6 +27,7 @@ export const MORE = {
   'ไม่พบกล้องในเครื่องนี้ เลือกรูปที่มีอยู่แทนได้': 'No camera found on this device. You can choose a photo instead',
   'กล้องถูกแอปอื่นใช้อยู่ ปิดแอปนั้นก่อน แล้วกดลองอีกครั้ง': 'Another app is using the camera. Close it, then try again',
   'เปิดกล้องไม่ได้ กดลองอีกครั้ง หรือเลือกรูปที่มีอยู่แทน': "The camera can't start. Try again, or choose a photo instead",
+  'เปิดในเบราว์เซอร์': 'Open in browser', 'คัดลอกลิงก์': 'Copy link', 'คัดลอกลิงก์แล้ว': 'Link copied',
   'ลองอีกครั้ง': 'Try again', 'ใช้กล้องของเครื่อง': "Use the device's camera", 'ปิดกล้อง': 'Close camera', 'สลับกล้องหน้า-หลัง': 'Switch camera',
   'ถือเครื่องให้ตรง ให้เห็นผนังเต็ม ๆ': 'Hold the device straight and fit the whole wall in',
   'ถัดไป: เลือกแสง →': 'Next: light →', 'ถัดไป: เริ่มทาสี →': 'Next: paint →', 'ข้าม': 'Skip',
@@ -136,6 +137,8 @@ export const MORE = {
 
 // texts with names or numbers inside: [pattern, (match, ...groups, tl) => English]
 export const MORE_P = [
+  [/^หน้านี้เปิดอยู่ใน(?:แอป (.+)|แอปอื่น) ซึ่งไม่ให้เว็บใช้กล้อง เปิดในเบราว์เซอร์แล้วถ่ายรูปได้เลย$/, (m, a) => `This page is open inside ${typeof a === 'string' ? a : 'another app'}, which keeps the camera from web pages. Open it in your browser to take a photo.`],
+  [/^หน้านี้เปิดอยู่ใน(?:แอป (.+)|แอปอื่น) ซึ่งไม่ให้เว็บใช้กล้อง กดเมนูของแอปนั้นแล้วเลือกเปิดในเบราว์เซอร์ หรือคัดลอกลิงก์ไปวางในเบราว์เซอร์$/, (m, a) => `This page is open inside ${typeof a === 'string' ? a : 'another app'}, which keeps the camera from web pages. Choose "open in browser" in that app's menu, or copy the link into your browser.`],
   [/^ถาดสีเต็มแล้ว \((\d+) สี\)$/, (m, n) => `The tray is full (${n} colours)`],
   [/^สีที่เลือกไว้ใช้กับงาน(ภายใน|ภายนอก)ไม่ได้$/, (m, p) => `Your colours can't be used ${p === 'ภายใน' ? 'inside' : 'outside'}`],
   [/^ซ่อนไว้ (\d+) ชนิด เพราะใช้กับ(งานภายใน|งานภายนอก)ไม่ได้ตามที่ SEE Jorakay กำหนด: (.+)$/, (m, n, pl, list) => `${n} types hidden: SEE Jorakay does not make them for ${pl === 'งานภายใน' ? 'interior' : 'exterior'} work: ${list}`],

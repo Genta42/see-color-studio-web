@@ -1,10 +1,10 @@
 // SEE Color Studio · offline support. Bump VERSION whenever app files change.
-const VERSION = 'scs-v1.17';
+const VERSION = 'scs-v1.18';
 // the wall finder's big files (ai/): kept across versions, downloaded only when first used. New files there = new name here.
 const AI = 'scs-ai-1';
 const CORE = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
-  'js/app.js', 'js/i18n.js', 'js/i18n-more.js', 'js/paint.js', 'js/flow.js', 'js/native.js', 'js/shoot.js', 'js/autowall.js', 'js/autowall-worker.js', 'js/wallcut.js', 'js/edges.js', 'js/light.js', 'js/guide.js', 'js/color.js', 'js/db.js', 'js/visualizer.js', 'js/store.js', 'js/calc.js', 'js/textures.js', 'js/contact.js', 'js/rooms.js',
+  'js/app.js', 'js/i18n.js', 'js/i18n-more.js', 'js/paint.js', 'js/flow.js', 'js/native.js', 'js/shoot.js', 'js/outside.js', 'js/autowall.js', 'js/autowall-worker.js', 'js/wallcut.js', 'js/edges.js', 'js/light.js', 'js/guide.js', 'js/color.js', 'js/db.js', 'js/visualizer.js', 'js/store.js', 'js/calc.js', 'js/textures.js', 'js/contact.js', 'js/rooms.js',
   'data/colors-raw.json', 'data/decks-ref.json', 'img/room-living.svg', 'img/room-exterior.svg',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'img/brand/see-jorakay-logo.png',
