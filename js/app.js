@@ -2,7 +2,7 @@
 import { tr, isEn, setLang, localizeDb } from './i18n.js'; // first, so English mode is ready before anything is drawn
 import { ColorDB, FAMILIES } from './db.js';
 import { rgbToLab, labToHex, hexToRgb, isLight, matchQuality, whiteBalanceGains, applyGains, exposureGains, harmonyTargets, lch, rgbToCmyk } from './color.js';
-import { Painter } from './visualizer.js';
+import { Painter, areaOfGrey } from './visualizer.js';
 import { saveProject, listProjects, deleteProject, updateProject, listFolders, saveFolder, deleteFolder, groupByFolder, prefs } from './store.js';
 import { bestCans, netArea, litresNeeded } from './calc.js';
 import { FINISHES, customFinishes, finish, drawPreview, addCustomFinish, removeCustomFinish, setFinishGain, finishGain } from './textures.js';
@@ -782,7 +782,7 @@ async function drawAreas(cv, r) {
   ctx.imageSmoothingEnabled = true; ctx.drawImage(img, 0, 0, w, hh);
   const pic = ctx.getImageData(0, 0, w, hh), d = pic.data, tint = AREA_TINTS.map(hexToRgb);
   for (let i = 0; i < d.length; i += 4) {
-    const k = Math.round(L[i] / 40); if (!k || k > r.areas.length) continue;
+    const k = areaOfGrey(L[i]); if (!k || k > r.areas.length) continue;
     const t = tint[(k - 1) % tint.length]; for (let c = 0; c < 3; c++) d[i + c] = d[i + c] * 0.62 + t[c] * 0.38;
   }
   ctx.putImageData(pic, 0, 0);

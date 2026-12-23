@@ -8,6 +8,10 @@ import { tile as finishTile, sample as finishSample, finishLab, wallMapping } fr
 const MAX_SIDE = 1400;
 const MAX_UNDO = 25;
 
+// Grey value in a library wall map -> area number. Area k is stored as k x 40; the 7th area
+// (280) is stored clipped to 255, so anything from 250 up is area 7.
+export const areaOfGrey = v => (v >= 250 ? 7 : Math.round(v / 40));
+
 export class Painter {
   constructor(canvas) {
     this.canvas = canvas;
@@ -53,9 +57,10 @@ export class Painter {
     c.imageSmoothingEnabled = false;
     c.drawImage(img, 0, 0, this.w, this.h);
     const d = c.getImageData(0, 0, this.w, this.h).data, label = new Uint8Array(this.w * this.h);
-    for (let i = 0; i < label.length; i++) { const k = Math.round(d[i * 4] / 40); label[i] = k <= names.length ? k : 0; }
+    for (let i = 0; i < label.length; i++) { const k = areaOfGrey(d[i * 4]); label[i] = k <= names.length ? k : 0; }
     this.areaLabel = label; this.areaNames = names; this.areaMasks = [];
-    this.wallMask = edgeMask(label.map(v => (v ? 1 : 0)), this.L, this.A, this.B, this.w, this.h); // all walls together, for the light tool
+    this.anyWall = label.map(v => (v ? 1 : 0));
+    this.wallMask = edgeMask(this.anyWall, this.L, this.A, this.B, this.w, this.h); // all walls together, for the light tool
   }
 
   areaAt(x, y) {
@@ -68,7 +73,9 @@ export class Painter {
     if (!this.areaMasks[k]) {
       const m = new Uint8Array(this.areaLabel.length);
       for (let i = 0; i < m.length; i++) m[i] = this.areaLabel[i] === k ? 1 : 0;
-      this.areaMasks[k] = edgeMask(m, this.L, this.A, this.B, this.w, this.h);
+      const a = edgeMask(m, this.L, this.A, this.B, this.w, this.h, this.anyWall), s = seamShare(m, this.anyWall, this.w, this.h);
+      for (let i = 0; i < a.length; i++) a[i] = Math.round(a[i] * s[i]);
+      this.areaMasks[k] = a;
     }
     return this.areaMasks[k];
   }
@@ -79,7 +86,8 @@ export class Painter {
     const mask = this.areaMask(k);
     if (undo) this.pushUndo();
     this.layers = this.layers.filter(l => l.area !== k);
-    for (const l of this.layers) for (let i = 0; i < mask.length; i++) if (mask[i]) l.mask[i] = Math.max(0, l.mask[i] - mask[i]);
+    // another pre-drawn area keeps its own share of the seam; fills and brush strokes give way completely
+    for (const l of this.layers) for (let i = 0; i < mask.length; i++) if (mask[i]) l.mask[i] = l.area ? Math.min(l.mask[i], 255 - mask[i]) : Math.max(0, l.mask[i] - mask[i]);
     this.layers.push({ hex, lab: hexToLab(hex), tex: tex || null, mask: mask.slice(), map: null, area: k, key });
     this.layers = this.layers.filter(l => l.mask.some(v => v));
     this.render();
@@ -264,9 +272,11 @@ export class Painter {
         } else lab = [Math.max(0, Math.min(100, tL + shade)), tA + A[i] * 0.04, tB + B[i] * 0.04];
         const [r, g, b] = labToLinearRgb(lab);
         const p = i * 4, t = m / 255;
-        out[p] = out[p] + (linearToSrgb8(r) - out[p]) * t;
-        out[p + 1] = out[p + 1] + (linearToSrgb8(g) - out[p + 1]) * t;
-        out[p + 2] = out[p + 2] + (linearToSrgb8(b) - out[p + 2]) * t;
+        // each layer replaces its own share of the photo (shares never add up to more than one),
+        // so where two walls meet, half and half covers the old wall completely
+        out[p] = out[p] + (linearToSrgb8(r) - src[p]) * t;
+        out[p + 1] = out[p + 1] + (linearToSrgb8(g) - src[p + 1]) * t;
+        out[p + 2] = out[p + 2] + (linearToSrgb8(b) - src[p + 2]) * t;
       }
     }
     if (this.compare < 1) {
@@ -384,24 +394,41 @@ function boxMean(src, w, h, r) {
 // ไม่ครบ หรือดูเปรอะเลอะ"). Within B px of the map's edge each pixel is placed by its own colour, on the
 // line from the nearby object's colour (0) to the nearby wall's colour (1), both averaged from the photo
 // just beyond that band. Where the two look alike, or one side has no samples, the drawn edge stays.
-export function edgeMask(m, L, A, Bc, w, h, B = 3, R = 7, minDE = 8) {
-  const n = m.length, soft = feather(m, w, h), p = new Float32Array(n);
-  for (let i = 0; i < n; i++) p[i] = m[i] ? 1 : 0;
-  const near = boxMean(p, w, h, B);
+// `any` = every pre-drawn wall together: a neighbouring wall is not an object, so the edge towards it stays
+// full here and seamShare() splits it.
+export function edgeMask(m, L, A, Bc, w, h, any = m, B = 3, R = 7, minDE = 8) {
+  const n = m.length, soft = feather(any, w, h), p = Float32Array.from(m), q = any === m ? p : Float32Array.from(any);
+  const near = boxMean(p, w, h, B), nearAny = any === m ? near : boxMean(q, w, h, B);
   const cw = new Float32Array(n), co = new Float32Array(n);
-  for (let i = 0; i < n; i++) { cw[i] = near[i] >= 0.999 ? 1 : 0; co[i] = near[i] <= 0.001 ? 1 : 0; }
+  for (let i = 0; i < n; i++) { cw[i] = near[i] >= 0.999 ? 1 : 0; co[i] = nearAny[i] <= 0.001 ? 1 : 0; }
   const prod = (c, v) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = c[i] * v[i]; return boxMean(o, w, h, R); };
   const nw = boxMean(cw, w, h, R), no = boxMean(co, w, h, R);
   const wl = prod(cw, L), wa = prod(cw, A), wb = prod(cw, Bc), ol = prod(co, L), oa = prod(co, A), ob = prod(co, Bc);
   const out = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     out[i] = soft[i];
-    if (cw[i] || co[i] || nw[i] < 0.02 || no[i] < 0.02) continue;
+    if (nearAny[i] >= 0.999 || co[i] || nw[i] < 0.02 || no[i] < 0.02) continue;
     const Wl = wl[i] / nw[i], Wa = wa[i] / nw[i], Wb = wb[i] / nw[i], Ol = ol[i] / no[i], Oa = oa[i] / no[i], Ob = ob[i] / no[i];
     const dl = Wl - Ol, da = Wa - Oa, db = Wb - Ob, dd = dl * dl + da * da + db * db;
     if (dd < minDE * minDE) continue;
-    const t = ((L[i] - Ol) * dl + (A[i] - Oa) * da + (Bc[i] - Ob) * db) / dd;
-    out[i] = t <= 0.1 ? 0 : t >= 0.9 ? 255 : Math.round(255 * (t - 0.1) / 0.8);
+    const xl = L[i] - Ol, xa = A[i] - Oa, xb = Bc[i] - Ob, dE = Math.sqrt(dd);
+    const t = (xl * dl + xa * da + xb * db) / dd, c = Math.max(0, Math.min(1, t));
+    // how far the colour can be trusted: less when wall and object look alike, less when the pixel is neither
+    // (a highlight on a rail, a shadow on the floor). The rest follows the drawn edge, so it stays straight.
+    const off = Math.hypot(xl - c * dl, xa - c * da, xb - c * db) / dE;
+    const trust = Math.max(0, Math.min(1, (dE - minDE) / 20)) * Math.max(0, Math.min(1, (0.6 - off) / 0.35));
+    const own = t <= 0.1 ? 0 : t >= 0.9 ? 255 : 255 * (t - 0.1) / 0.8;
+    out[i] = Math.round(soft[i] + (own - soft[i]) * trust);
   }
+  return out;
+}
+
+// How much of each pixel's paint belongs to this area: 1 inside it, shared where two walls meet, 0 elsewhere.
+// All areas' shares add up to 1, so no strip of the old wall shows along a seam.
+export function seamShare(m, any, w, h) {
+  const p = Float32Array.from(m), q = Float32Array.from(any), n = m.length, out = new Float32Array(n);
+  const p1 = boxMean(p, w, h, 1), q1 = boxMean(q, w, h, 1), p3 = boxMean(p, w, h, 3), q3 = boxMean(q, w, h, 3);
+  for (let i = 0; i < n; i++) out[i] = q1[i] > 0.01 ? p1[i] / q1[i] : q3[i] > 0.001 ? p3[i] / q3[i] : 0;
+  for (let i = 0; i < n; i++) out[i] = Math.max(0, Math.min(1, out[i]));
   return out;
 }
