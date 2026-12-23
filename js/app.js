@@ -14,17 +14,27 @@ import { PAINT_GROUPS, PAINT_MODELS, DEFAULT_PAINT, isPlainPaint, shadeAllowed, 
 import { LIGHTS, lightById, kelvinHex, sceneOp, findLamps, wallWash, seatFixture, hasEaves, metreOf, FIXTURES, NIGHT_FROM, DAY, dayName } from './light.js';
 import { STEPS, TRAY_MAX, traySet, trayAdd, wallShades } from './flow.js';
 import { appShare } from './native.js';
+import { canShoot, setupShoot } from './shoot.js';
+import { readPhoto, askWall, wallMaskOf, finds, canFind } from './autowall.js';
 import { SYSTEMS, PREP, PRIMERS, COATS, SOLUTIONS, GUIDE_SOURCE } from './guide.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 // replaceChildren would print null/false as text; skip them
 const put = (el, ...kids) => el.replaceChildren(...kids.flat().filter(k => k != null && k !== false));
+// A paint shade is drawn on a canvas, not as a CSS background: some phone browsers (Samsung Internet, Chrome's
+// "dark theme for websites") recolour backgrounds, so ivory turned brown. They leave canvases alone.
+const shadeOf = hex => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; cv.className = 'shade';
+  const x = cv.getContext('2d', { willReadFrequently: true }); x.fillStyle = hex; x.fillRect(0, 0, 1, 1);
+  return cv;
+};
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') el.className = v;
     else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'shade') { if (v) { el.dataset.shade = v; el.append(shadeOf(v)); } }
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
   }
@@ -73,7 +83,6 @@ function closeSheet() { $('#sheet').hidden = true; $('#sheetBackdrop').hidden = 
 $('#sheetBackdrop').addEventListener('click', closeSheet);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 
-const swatchStyle = c => ({ background: c.hex });
 const qColor = lvl => ['#b33', '#c9772b', '#c9a52b', '#6aa84f', '#3f7d4f', '#2e6b40'][lvl];
 
 function deBadge(dE) {
@@ -89,6 +98,7 @@ function go(name) {
   if (!$(`.screen[data-screen="${name}"]`)) name = 'home';
   if (name !== current) closeSheet(); // a sheet belongs to the screen it was opened on
   if (current === 'match' && name !== 'match') stopCamera();
+  if (name !== current && !$('#shoot').hidden) shoot.close();
   if (name === 'projects' && current === 'projects') state.folder = undefined; // tapping the tab again = back to all projects
   if (name === 'match' && !prefs.get('matchTipsSeen', false)) { prefs.set('matchTipsSeen', true); setTimeout(showMatchTips, 400); }
   if (name === 'rooms' && current !== 'photo') state.roomsFrom = current;
@@ -135,7 +145,7 @@ function showColor(c) {
   const valueNote = { ncs: 'ค่าสีตามมาตรฐาน NCS', web: 'ค่าสีประมาณจากภาพบนเว็บไซต์', toa: 'ค่าสีจากเว็บไซต์ TOA' }[c.valueSource];
   // cross-brand matching: other brands -> closest SEE colours to buy; SEE -> its NCS / TOA equivalents
   const crossRow = list => h('div', { class: 'xlist' }, list.map(x => h('button', { class: 'xrow', onclick: () => showColor(x.color) },
-    h('span', { class: 'sw', style: swatchStyle(x.color) }),
+    h('span', { class: 'sw', shade: x.color.hex }),
     h('span', { class: 't' }, h('b', {}, db.label(x.color)), h('small', {}, `${x.color.products.map(p => p.short).join(', ')}`)),
     deBadge(x.dE))));
   const cross = isSee
@@ -146,12 +156,12 @@ function showColor(c) {
   const harmonies = [['complementary', 'สีตัดกัน'], ['analogous', 'สีข้างเคียง'], ['triadic', 'สามเส้า'], ['tonal', 'โทนเดียวกัน อ่อน-เข้ม']].map(([k, label]) => {
     const picks = harmonyTargets(c.lab, k).map(t => db.nearest(t, { n: 1, models: deck ? [deck.model] : null })[0]?.color).filter(Boolean);
     return h('div', {}, h('h4', {}, label), h('div', { class: 'hrow' }, [c, ...picks].map(x =>
-      h('button', { onclick: () => showColor(x) }, h('div', { class: 'sw', style: swatchStyle(x) }), h('div', { class: 't' }, db.label(x))))));
+      h('button', { onclick: () => showColor(x) }, h('div', { class: 'sw', shade: x.hex }), h('div', { class: 't' }, db.label(x))))));
   });
 
   openSheet(h('div', {},
-    h('div', { class: 'detail-sw' + (dark ? ' dark' : ''), style: swatchStyle(c) },
-      h('div', {}, h('span', { class: 'brand-tag' }, db.brandLabel(c)), h('h2', {}, db.label(c)), h('p', {}, db.sublabel(c) || FAMILIES[c.family]))),
+    h('div', { class: 'detail-sw' + (dark ? ' dark' : ''), shade: c.hex },
+      h('div', {}, h('span', { class: 'brand-tag' }, db.brandLabel(c)), h('h2', { class: 'on-shade' }, db.label(c)), h('p', { class: 'on-shade' }, db.sublabel(c) || FAMILIES[c.family]))),
     c.textured ? h('p', { class: 'note' }, 'สีนี้มีผิวสัมผัส/ลวดลาย ค่าสีเป็นค่าเฉลี่ยโดยประมาณ') : null,
     !isSee ? h('div', { class: 'cross-hero' }, cross) : null,
     h('div', { class: 'kv' },
@@ -174,7 +184,7 @@ function showColor(c) {
     h('div', { class: 'harmony' }, harmonies,
       isSee ? h('h4', {}, 'เฉด SEE Jorakay ใกล้เคียง') : null,
       isSee ? h('div', { class: 'hrow' }, near.slice(0, 5).map(x => h('button', { onclick: () => showColor(x.color) },
-        h('div', { class: 'sw', style: swatchStyle(x.color) }), h('div', { class: 't' }, db.label(x.color))))) : null)
+        h('div', { class: 'sw', shade: x.color.hex }), h('div', { class: 't' }, db.label(x.color))))) : null)
   ));
 }
 
@@ -204,7 +214,7 @@ function renderHome() {
     const colors = codes.map(code => db.seeColors.find(c => c.code === code)).filter(Boolean);
     if (colors.length < 3) continue;
     row.append(h('button', { class: 'palette-card', onclick: () => openPaletteSheet(title, colors) },
-      h('div', { class: 'bars' }, colors.map(c => h('span', { style: swatchStyle(c) }))),
+      h('div', { class: 'bars' }, colors.map(c => h('span', { shade: c.hex }))),
       h('div', { class: 'meta' }, h('b', {}, title), h('small', {}, colors.map(c => db.label(c)).join(' · ')))));
   }
   $('#heroCard').addEventListener('click', e => { if (!e.target.closest('button')) { const r = ROOMS.find(x => x.id === 'living-1') || ROOMS[0]; r ? pickRoom(r) : startFlow(); } });
@@ -221,7 +231,7 @@ function openPaletteSheet(title, colors) {
 }
 
 const swatchCard = (c, onClick) => h('button', { class: 'swatch-card', onclick: () => (onClick ? onClick(c) : showColor(c)) },
-  h('div', { class: 'sw', style: swatchStyle(c) }),
+  h('div', { class: 'sw', shade: c.hex }),
   h('div', { class: 't' }, db.label(c), h('small', {}, db.sublabel(c) || c.products[0]?.short || '')));
 
 // ---------- fandex ----------
@@ -239,7 +249,7 @@ function renderFandex() {
     ...fams.map(f => {
       const sample = deck.colors.find(c => c.family === f);
       return h('button', { class: 'chip' + (state.family === f ? ' on' : ''), onclick: () => { state.family = f; renderFandex(); } },
-        h('i', { style: { background: sample.hex } }), FAMILIES[f]);
+        h('i', { shade: sample.hex }), FAMILIES[f]);
     }));
   const q = $('#search').value;
   if (q.trim()) return renderSearch(q);
@@ -252,7 +262,7 @@ function renderFandex() {
   const spread = Math.min(150, blades.length * 9);
   $('#fanHero').replaceChildren(...blades.map((s, i) => {
     const ang = blades.length > 1 ? -spread / 2 + (spread * i) / (blades.length - 1) : 0;
-    const b = h('div', { class: 'fan-blade', style: { transform: `rotate(0deg)` } }, s.map(c => h('span', { style: swatchStyle(c) })));
+    const b = h('div', { class: 'fan-blade', style: { transform: `rotate(0deg)` } }, s.map(c => h('span', { shade: c.hex })));
     requestAnimationFrame(() => requestAnimationFrame(() => (b.style.transform = `rotate(${ang}deg)`)));
     return b;
   }));
@@ -261,8 +271,8 @@ function renderFandex() {
   $('#strips').replaceChildren(...strips.map((s, i) => h('div', { class: 'strip' },
     h('header', {}, h('span', {}, `แถบ ${i + 1}`), h('span', {}, FAMILIES[s[0].family])),
     h('div', { class: 'cells' }, s.map(c => h('button', {
-      class: 'cell' + (isLight(c.hex) ? '' : ' dark'), style: swatchStyle(c), onclick: () => showColor(c), title: db.label(c),
-    }, db.label(c), c.textured ? h('span', { class: 'tx' }, 'ลาย') : null))))));
+      class: 'cell' + (isLight(c.hex) ? '' : ' dark'), shade: c.hex, onclick: () => showColor(c), title: db.label(c),
+    }, h('span', { class: 'on-shade' }, db.label(c)), c.textured ? h('span', { class: 'tx on-shade' }, 'ลาย') : null))))));
 }
 
 function renderSearch(q) {
@@ -359,12 +369,12 @@ function renderMatchResults() {
   const { hex, res } = state.match.last || {};
   if (!res) return;
   $('#matchResults').replaceChildren(
-    h('div', { class: 'mcard sample-card' }, h('div', { class: 'sw', style: { background: hex } }),
+    h('div', { class: 'mcard sample-card' }, h('div', { class: 'sw', shade: hex }),
       h('div', { class: 't' }, h('b', {}, 'สีที่ส่อง'), h('small', {}, hex.toUpperCase()),
         h('small', { class: state.match.gains ? 'cal ok' : 'cal' }, state.match.gains ? 'เทียบแสงแล้ว' : 'ยังไม่เทียบแสง'),
         state.match.frozen ? h('button', { class: 'pill', style: { marginTop: '4px' }, onclick: saveMatch }, 'บันทึก') : null)),
     ...res.map((r, i) => h('button', { class: 'mcard', onclick: () => showColor(r.color) },
-      h('div', { class: 'sw', style: swatchStyle(r.color) }, h('span', { class: 'rank' }, `#${i + 1}`)),
+      h('div', { class: 'sw', shade: r.color.hex }, h('span', { class: 'rank' }, `#${i + 1}`)),
       h('div', { class: 't' }, h('b', {}, db.label(r.color)), h('small', {}, r.color.products.map(p => p.short).join(', ')), deBadge(r.dE)))));
 }
 
@@ -567,7 +577,7 @@ function renderVizPalette() {
 }
 const traySwatch = c => {
   const f = finish(state.vizTex[c.key]);
-  return f ? drawPreview(h('canvas', { class: 'sw', width: 44, height: 44 }), c.hex, f.id, 45) : h('div', { class: 'sw', style: swatchStyle(c) });
+  return f ? drawPreview(h('canvas', { class: 'sw', width: 44, height: 44 }), c.hex, f.id, 45) : h('div', { class: 'sw', shade: c.hex });
 };
 function dropVizColor(key) {
   state.vizColors = state.vizColors.filter(k => k !== key); state.vizIndex = 0; prefs.set('vizColors', state.vizColors);
@@ -696,7 +706,7 @@ function colourBox(o, mem) {
   return el;
 }
 const setButton = (id, name, cs, onclick) => h('button', { class: 'pal-opt', 'data-id': id, onclick },
-  h('div', { class: 'bars' }, cs.map(c => h('span', { style: swatchStyle(c) }))), h('span', {}, h('b', {}, name), h('small', {}, cs.map(c => db.label(c)).join(' · '))));
+  h('div', { class: 'bars' }, cs.map(c => h('span', { shade: c.hex }))), h('span', {}, h('b', {}, name), h('small', {}, cs.map(c => db.label(c)).join(' · '))));
 const catOf = P => P?.room?.cat || (state.place === 'out' ? 'exterior' : 'living'); // which suggested sets suit the photo
 
 // ---------- step bar and step ① photo (ᦔ 〶009): every photo goes the same way, ① → ② → ③ → ④ ----------
@@ -758,6 +768,7 @@ function renderPhoto() {
     put($('#photoBody'), h('img', { class: 'photo-hero', src: P.url, alt: '' }),
       h('h2', {}, 'ภาพนี้เป็นงานภายในหรือภายนอก?'),
       h('p', { class: 'muted small' }, 'แอปจะแสดงเฉพาะชนิดสีที่ใช้กับงานนั้นได้'),
+      canFind() ? h('p', { class: 'muted small' }, 'แอปหาขอบผนังให้ในเครื่องนี้ ภาพไม่ถูกส่งออกไปไหน · ครั้งแรกบนเว็บโหลดตัวช่วยราว 21 MB') : null,
       h('div', { class: 'ask-place' }, Object.entries(PLACE).map(([id, t]) => h('button', { class: 'btn primary', onclick: () => usePick(id) }, t.th))),
       other);
     return;
@@ -766,7 +777,7 @@ function renderPhoto() {
   put($('#photoBody'), cv,
     h('h2', {}, r.note || roomCatName(r)),
     h('p', { class: 'muted small' }, `${PLACE[P.place].th} · แบ่งผนังไว้แล้ว แตะทีเดียวทาได้ทั้งผนัง`),
-    h('div', { class: 'area-list' }, r.areas.map((a, i) => h('span', {}, h('i', { style: { background: AREA_TINTS[i % AREA_TINTS.length] } }), h('span', {}, a.name)))),
+    h('div', { class: 'area-list' }, r.areas.map((a, i) => h('span', {}, h('i', { shade: AREA_TINTS[i % AREA_TINTS.length] }), h('span', {}, a.name)))),
     r.ai ? null // ∆ 2026-12-21: no AI label in the app (the data still marks ai: true)
       : h('p', { class: 'credit' }, 'ภาพโดย ', h('a', { href: 'https://unsplash.com/photos/' + r.page, target: '_blank', rel: 'noopener' }, '@' + r.by), ' · Unsplash'),
     h('div', { class: 'step-foot' }, other, h('button', { class: 'btn primary', onclick: () => usePick(P.place) }, 'ใช้ภาพนี้ →')));
@@ -789,6 +800,7 @@ async function drawAreas(cv, r) {
 }
 function usePick(place) {
   const P = state.pick; P.place = place; state.place = place; if (!P.room) prefs.set('place', place);
+  if (!P.room) loadImage(P.url).then(img => { if (state.pick === P) readPhoto(P, img); }).catch(() => {}); // walls are looked for while colours are chosen
   if (P.auto) { P.tray = []; P.set = null; } // the app's own suggestion: suggest again for this kind of work
   else if (P.tray) P.tray = P.tray.filter(fitsPlace); // indoors → outdoors: shades of indoor-only paint go
   go('colours');
@@ -998,6 +1010,8 @@ async function loadPick(P) {
     const [img, lab] = await Promise.all([loadImage(r ? roomSrc(r) : P.url), r ? loadImage(roomAreasSrc(r)) : null]);
     painter.load(img); if (r) painter.loadAreas(lab, r.areas.map(a => a.name));
   } catch { toast('เปิดภาพไม่ได้ ลองใหม่อีกครั้ง'); return false; }
+  if (!r) readPhoto(P, painter.orig);
+  state.find = null; state.cutting = false;
   painter.wallCm = r?.wallCm || 260;
   const old = state.open; state.pick = state.open = P; if (old?.url && old !== P) URL.revokeObjectURL(old.url);
   state.room = r || null; state.place = P.place; renderPlace();
@@ -1006,14 +1020,18 @@ async function loadPick(P) {
   return true;
 }
 
-function hint(t) { const el = $('#vizHint'); el.textContent = t; el.style.opacity = 1; clearTimeout(hint._t); hint._t = setTimeout(() => (el.style.opacity = 0), 2600); }
+function hint(t, ms = 2600) { const el = $('#vizHint'); el.textContent = t; el.style.opacity = 1; clearTimeout(hint._t); hint._t = setTimeout(() => (el.style.opacity = 0), ms); }
 
 for (const id of ['vizFile', 'vizCamFile']) $('#' + id).addEventListener('change', e => {
   const f = e.target.files[0]; e.target.value = '';
   if (f) pickFile(f);
 });
 $('#vizPick').addEventListener('click', () => $('#vizFile').click());
-$('#vizCamera').addEventListener('click', () => $('#vizCamFile').click());
+// the camera opens inside the app; browsers without live camera still get the device's own (ℂ 〶010)
+const shoot = setupShoot({ page: $('#shoot'), video: $('#shootVideo'), msg: $('#shootMsg'), help: $('#shootHelp'), shutter: $('#shootShutter'), flip: $('#shootFlip'), retry: $('#shootRetry'), close: $('#shootClose') }, pickFile);
+$('#vizCamera').addEventListener('click', () => (canShoot() ? shoot.open() : $('#vizCamFile').click()));
+$('#shootNative').addEventListener('click', () => { shoot.close(); $('#vizCamFile').click(); });
+$('#shootPick').addEventListener('click', () => { shoot.close(); $('#vizFile').click(); });
 $('#vizNew').addEventListener('click', startFlow);
 $('#vizSamples').addEventListener('click', () => go('rooms'));
 $('#vizResume').addEventListener('click', () => showEditor(false));
@@ -1026,6 +1044,7 @@ $('#vizCompare').addEventListener('input', e => { painter.compare = e.target.val
 function selectTool(tool) {
   state.tool = tool; $('#brushCursor').hidden = true;
   $$('[data-tool]').forEach(x => { const on = x.dataset.tool === tool; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+  renderFindBar();
   const light = tool === 'light';
   $('#lightPanel').hidden = !light;
   $('#canvasBox').classList.toggle('light-mode', light);
@@ -1062,15 +1081,70 @@ $('#zoomReset').addEventListener('click', resetView);
 $('#zoomNear').addEventListener('click', () => openCloseUp());
 window.addEventListener('resize', () => applyView());
 
+// ---------- wall finder on the user's own photo (ℂ 〶010) ----------
+const finding = () => painter.ready && !painter.areaLabel && !!state.open && finds(state.open);
+let findNo = 0;
+async function findAt(p, c) {
+  const P = state.open, me = ++findNo, cut = state.cutting;
+  const tex = c && (state.vizTex[c.key] || null);
+  if (!cut && painter.has(p.x, p.y, c.hex, tex)) { hint('ตรงนี้ทาสีนี้แล้ว · แตะช่องที่ยังไม่มีสี'); return; }
+  if (!cut && painter.fillGap(p.x, p.y, c.hex, tex)) { state.find = null; renderAreaBar(); hint('เติมช่องที่เหลือแล้ว · กดย้อนกลับได้ถ้าไม่ชอบ'); return; }
+  hint('กำลังหาขอบผนัง…', 45000);
+  const got = await Promise.race([askWall(P, (p.x + 0.5) / painter.w, (p.y + 0.5) / painter.h), new Promise(r => setTimeout(r, 45000, null))]);
+  if (me !== findNo || P !== state.open) return; // tapped again, or another photo
+  if (!got) { // no finder on this device: fill by colour, as before
+    state.cutting = false; renderFindBar(); selectTool('fill');
+    if (cut) hint('หาขอบผนังไม่ได้ ใช้ "ยางลบ" แทน'); else fillByColour(p, c);
+    return;
+  }
+  state.find = { P, cut, hex: c?.hex, tex: tex || null, key: c?.key, name: c && db.label(c), ...got, k: got.best, step: null };
+  let k = got.best;
+  if (cut) { // the largest answer that takes off some paint but not a whole wall of it; tapped on a wall itself: the likeliest
+    const all = painter.paintIn(), least = painter.w * painter.h * 0.0002, had = [];
+    for (let i = 0; i < got.sizes; i++) { const m = await wallMaskOf(i, true); if (me !== findNo || P !== state.open) return; had[i] = m ? painter.paintIn(m) : 0; }
+    k = had.findLastIndex(c => c >= least && c < all * 0.25);
+    if (k < 0) k = had[got.best] >= least ? got.best : had.findIndex(c => c >= least);
+    if (k < 0) { state.find = null; renderFindBar(); hint('ตรงนี้ไม่มีสีให้เอาออก'); return; }
+  }
+  await applyFind(k);
+}
+// put answer k on the photo; another size replaces the one just painted
+async function applyFind(k) {
+  const F = state.find, me = findNo; if (!F) return;
+  const mask = await wallMaskOf(k, F.cut);
+  if (me !== findNo || F !== state.find || F.P !== state.open) return;
+  if (!mask || mask.length !== painter.w * painter.h) { hint('หาขอบผนังไม่ได้ ลองแตะอีกครั้ง'); return; }
+  if (F.step && painter.undoStack.at(-1) === F.step) painter.undo();
+  F.k = k;
+  if (F.cut) painter.cutMask(mask); else painter.paintMask(mask, F.hex, F.tex, F.key);
+  F.step = painter.undoStack.at(-1);
+  renderAreaBar();
+  hint(F.cut ? 'เอาสีออกแล้ว · กดย้อนกลับได้ถ้าไม่ชอบ' : `${F.name}${F.tex ? ' · ' + finish(F.tex)?.name : ''} · กดย้อนกลับได้ถ้าไม่ชอบ`);
+}
+function renderFindBar() {
+  const bar = $('#findBar'), on = finding() && state.tool === 'fill';
+  bar.hidden = !on; $('#vizTol').parentElement.hidden = on;
+  if (!on) return;
+  const F = state.find, sizes = F?.step && painter.undoStack.at(-1) === F.step && F.sizes > 1 ? F.sizes : 0;
+  const mode = (cut, t) => h('button', { class: state.cutting === cut ? 'on' : '', role: 'radio', 'aria-checked': String(state.cutting === cut), onclick: () => { state.cutting = cut; renderFindBar(); hint(cut ? 'แตะส่วนที่สีเกิน' : 'แตะที่ผนังเพื่อเติมสี'); } }, t);
+  put(bar, h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'แตะเพื่อ' }, mode(false, 'ทาสี'), mode(true, 'เอาส่วนเกินออก')),
+    sizes ? h('div', { class: 'find-size' }, h('span', {}, 'ขอบเขต'), h('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'ขอบเขต' },
+      (sizes === 2 ? ['เล็ก', 'ใหญ่'] : ['เล็ก', 'กลาง', 'ใหญ่']).map((t, k) => h('button', { class: F.k === k ? 'on' : '', role: 'radio', 'aria-checked': String(F.k === k), onclick: () => applyFind(k) }, t)))) : null);
+}
+
 // tap with the fill tool (runs on release, so a drag can move a zoomed photo instead)
 function fillAt(clientX, clientY) {
   const canvas = $('#vizCanvas'), c = vizColorObjs()[state.vizIndex];
   const p = toCanvasPoint(canvas, clientX, clientY, 'contain');
   if (p.x < 0 || p.y < 0 || p.x >= canvas.width || p.y >= canvas.height) return;
-  if (!c) { showTab('colour'); return; }
+  if (!c && !state.cutting) { showTab('colour'); return; }
+  if (finding()) { findAt(p, c); return; } // the user's own photo: find the whole wall under the finger
   const k = painter.areaAt(p.x, p.y);
   if (k) { paintAreaWith(k, c); return; } // library photo: paint the whole pre-drawn wall
   if (painter.areaLabel) { hint('ตรงนี้ไม่ใช่ผนังที่แบ่งไว้ · แตะบนผนัง หรือใช้ "แปรง" ทาเพิ่มเอง'); return; }
+  fillByColour(p, c);
+}
+function fillByColour(p, c) {
   const tex = state.vizTex[c.key] || null;
   const area = painter.fill(p.x, p.y, c.hex, { tolerance: +$('#vizTol').value, tex });
   hint(area < 0.002 ? 'พื้นที่เล็กมาก ลองเพิ่ม "ความกว้างการเติม"' : area > 0.6 ? 'สีลามเกินไป? กดย้อนกลับแล้วลด "ความกว้างการเติม"' : `${db.label(c)}${tex ? ' · ' + finish(tex)?.name : ''} · กดย้อนกลับได้ถ้าไม่ชอบ`);
@@ -1283,7 +1357,7 @@ function renderLightPanel() {
   const photoBtn = h('button', { class: 'chip sm' + (L.day == null ? ' on' : ''), onclick: () => { autoLights(L.day, null); L.day = null; renderLightPanel(); applyScene(true); } }, 'ตามภาพจริง');
   const dayOut = h('b', { class: 'lp-now' }, L.day == null ? 'ตามภาพจริง' : dayName(L.day).th);
   const bulbBtn = (id, label, hex, sub) => h('button', { class: 'lp-bulb' + ((L.bulb || null) === id ? ' on' : ''), onclick: () => setBulb(id) },
-    h('span', { class: 'lsw', style: { background: hex } }), h('span', {}, h('b', {}, label), sub ? h('small', {}, sub) : null));
+    h('span', { class: 'lsw', shade: hex }), h('span', {}, h('b', {}, label), sub ? h('small', {}, sub) : null));
   const bulbs = [bulbBtn(null, 'ไม่เปิดไฟ', '#3a3a38', null), ...BULB_IDS.map(id => {
     const B = lightById(id), K = B.tunable ? state.kelvin : B.K;
     return bulbBtn(id, B.th, kelvinHex(K), B.tunable ? '2,200–6,500K' : `${K.toLocaleString()}K`);
@@ -1603,13 +1677,14 @@ function paintAreaWith(k, c) {
 }
 
 function renderAreaBar() {
+  renderFindBar();
   const bar = $('#vizAreas');
   if (!painter.areaLabel) { bar.hidden = true; return; }
   bar.hidden = false;
   put(bar, painter.areaColors().map(a => {
     const c = a.key ? db.byKey(a.key) : null, f = finish(a.tex);
     return h('button', { class: 'achip', onclick: () => { const cur = vizColorObjs()[state.vizIndex]; cur ? paintAreaWith(a.k, cur) : showTab('colour'); } },
-      f && a.hex ? drawPreview(h('canvas', { class: 'sw', width: 28, height: 28 }), a.hex, f.id, 45) : h('i', { class: 'sw' + (a.hex ? '' : ' none'), style: { background: a.hex || '' } }),
+      f && a.hex ? drawPreview(h('canvas', { class: 'sw', width: 28, height: 28 }), a.hex, f.id, 45) : h('i', { class: 'sw' + (a.hex ? '' : ' none'), shade: a.hex }),
       h('span', {}, h('b', {}, a.name), h('small', {}, c ? db.label(c) + (f ? ' · ' + f.name : '') : a.hex ? 'ทาแล้ว' : 'สีเดิม')));
   }));
 }
@@ -1662,7 +1737,7 @@ function sureButton(label, cls, run) {
 function itemThumb(p) {
   const colors = (p.colors || []).map(k => db.byKey(k)).filter(Boolean);
   return p.blob ? h('img', { src: URL.createObjectURL(p.blob), alt: '', onload: e => URL.revokeObjectURL(e.target.src) })
-    : h('div', { class: 'bars' }, (p.sample ? [{ hex: p.sample }, ...colors] : colors).slice(0, 6).map(c => h('span', { style: swatchStyle(c) })));
+    : h('div', { class: 'bars' }, (p.sample ? [{ hex: p.sample }, ...colors] : colors).slice(0, 6).map(c => h('span', { shade: c.hex })));
 }
 
 async function renderProjects() {

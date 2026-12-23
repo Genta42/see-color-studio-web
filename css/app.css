@@ -16,16 +16,10 @@
   --tabbar-h: 68px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  color-scheme: light;
+  /* one light look on every phone, so shades are always judged on the same background;
+     "only" asks browsers not to darken the page by themselves */
+  color-scheme: only light;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #141413; --surface: #1e1e1c; --surface-2: #2a2b24; --ink: #f2f0ea; --ink-2: #a9a69e;
-    --line: #2f2f2c; --accent: #f2f0ea; --accent-ink: #141413; --sage: #b5c08f;
-    --shadow: 0 6px 24px rgba(0, 0, 0, .4); color-scheme: dark;
-  }
-}
-
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); }
 body { font-family: "Prompt", system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif; font-weight: 400; font-size: 15px; line-height: 1.5; }
@@ -36,6 +30,11 @@ h1, h2, h3 { font-weight: 500; margin: 0; }
 [hidden] { display: none !important; }
 .muted { color: var(--ink-2); }
 .small { font-size: 13px; }
+/* a paint shade: a canvas under the content (see shadeOf in app.js), true even when the browser darkens the page */
+:where([data-shade]) { position: relative; isolation: isolate; }
+canvas.shade { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; }
+/* dark text on a light shade: white turned over by a filter, because darkening browsers would make dark text white */
+.cell:not(.dark) .on-shade, .detail-sw:not(.dark) .on-shade { color: #fff; filter: invert(.88); }
 
 #app { max-width: 1100px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
 
@@ -559,3 +558,28 @@ body[data-screen="visualize"] .toast { bottom: calc(var(--tabbar-h) + var(--safe
 @media (min-width: 900px) { .canvas-box { position: sticky; top: calc(66px + var(--safe-t)); } .paint-tabs { position: static; order: -1; margin: 0 0 8px; border: 0; } .viz-side { display: flex; flex-direction: column; } }
 .chev { font-size: 22px; color: var(--ink-2); }
 .toast { width: max-content; max-width: calc(100% - 32px); }
+
+/* take a photo of the room (〶010) */
+.shoot { position: fixed; inset: 0; z-index: 90; background: #000; color: #fff; }
+.shoot[hidden] { display: none; }
+.shoot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.shoot-msg { position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); text-align: center; font-size: 16px; line-height: 1.6; }
+.shoot-msg[hidden], .shoot-help[hidden], .shoot .round[hidden] { display: none; }
+.shoot-help { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+.shoot-help .btn.primary { background: #fff; color: #1f1e1c; }
+.shoot-help .btn.ghost { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.6); }
+.shoot-close { position: absolute; top: calc(14px + var(--safe-t)); right: 14px; }
+.shoot-tip { position: absolute; left: 0; right: 0; bottom: calc(118px + var(--safe-b)); width: fit-content; max-width: calc(100% - 32px); margin: 0 auto; padding: 5px 14px; border-radius: 16px; background: rgba(0,0,0,.55); text-align: center; font-size: 14px; pointer-events: none; }
+.shoot .round { background: rgba(0,0,0,.55); }
+.shoot .shutter { box-shadow: 0 0 0 5px rgba(0,0,0,.45); border: 3px solid #fff; background-clip: padding-box; }
+.shoot .cam-tools { bottom: calc(26px + var(--safe-b)); }
+.shoot .shutter:disabled { opacity: .35; }
+.shoot-flip { width: 46px; }
+body.shooting { overflow: hidden; }
+
+/* wall finder (〶010) */
+.find-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 2px; }
+.find-bar[hidden], .viz-sliders label[hidden] { display: none; }
+.find-bar .seg { margin: 0; }
+.find-bar .seg button { white-space: nowrap; padding-left: 12px; padding-right: 12px; }
+.find-size { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }

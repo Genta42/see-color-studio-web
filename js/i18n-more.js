@@ -14,6 +14,21 @@ export const MORE = {
   'เลือกภาพก่อน แล้วสีที่เลือกไว้จะรออยู่ในถาดสี': 'Choose a photo first. Your colours will be waiting in the tray',
   'เลือกสีให้ภาพนี้': 'Pick colours for this photo', 'โทนสี': 'Tone', 'ทุกโทน': 'All tones', 'ทุกสีทั้งร้อนและเย็น': 'every colour, warm and cool',
   'เลือกสีใส่ถาด': 'Fill your tray', 'คู่สีแนะนำ': 'Suggested sets', 'สีที่ใช้ครั้งก่อน': 'Colours you used last', 'ขนาดลาย': 'Finish size',
+  // wall finder on the user's own photo (〶010)
+  'แอปหาขอบผนังให้ในเครื่องนี้ ภาพไม่ถูกส่งออกไปไหน · ครั้งแรกบนเว็บโหลดตัวช่วยราว 21 MB': 'The app finds wall edges on this device; your photo is not sent anywhere · on the web, the first time downloads a helper of about 21 MB',
+  'กำลังหาขอบผนัง…': 'Finding the wall…', 'หาขอบผนังไม่ได้ ลองแตะอีกครั้ง': "Couldn't find the wall. Tap again",
+  'หาขอบผนังไม่ได้ ใช้ "ยางลบ" แทน': 'Couldn\'t find the edges. Use "Eraser" instead',
+  'เอาสีออกแล้ว · กดย้อนกลับได้ถ้าไม่ชอบ': 'Paint removed · undo if you don\'t like it', 'แตะส่วนที่สีเกิน': 'Tap where there is too much paint',
+  'ตรงนี้ทาสีนี้แล้ว · แตะช่องที่ยังไม่มีสี': 'Already painted in this colour · tap a bare spot',
+  'เติมช่องที่เหลือแล้ว · กดย้อนกลับได้ถ้าไม่ชอบ': 'Gap filled · undo if you don\'t like it',
+  'ตรงนี้ไม่มีสีให้เอาออก': 'There is no paint to remove here', 'แตะเพื่อ': 'Tap to', 'ทาสี': 'Paint', 'เอาส่วนเกินออก': 'Remove extra', 'ขอบเขต': 'Area',
+  // taking a photo inside the app (〶010)
+  'ยังไม่ได้อนุญาตให้แอปใช้กล้อง เปิดสิทธิ์กล้องในการตั้งค่า แล้วกดลองอีกครั้ง': 'The app is not allowed to use the camera. Allow the camera in settings, then try again',
+  'ไม่พบกล้องในเครื่องนี้ เลือกรูปที่มีอยู่แทนได้': 'No camera found on this device. You can choose a photo instead',
+  'กล้องถูกแอปอื่นใช้อยู่ ปิดแอปนั้นก่อน แล้วกดลองอีกครั้ง': 'Another app is using the camera. Close it, then try again',
+  'เปิดกล้องไม่ได้ กดลองอีกครั้ง หรือเลือกรูปที่มีอยู่แทน': "The camera can't start. Try again, or choose a photo instead",
+  'ลองอีกครั้ง': 'Try again', 'ใช้กล้องของเครื่อง': "Use the device's camera", 'ปิดกล้อง': 'Close camera', 'สลับกล้องหน้า-หลัง': 'Switch camera',
+  'ถือเครื่องให้ตรง ให้เห็นผนังเต็ม ๆ': 'Hold the device straight and fit the whole wall in',
   'ถัดไป: เลือกแสง →': 'Next: light →', 'ถัดไป: เริ่มทาสี →': 'Next: paint →', 'ข้าม': 'Skip',
   'กด × ที่สีในถาดเพื่อเอาออก': 'press × on a colour to remove it', 'เลือกสีใหม่ได้ที่นี่': 'pick new ones here',
   // ---- interior / exterior ----
