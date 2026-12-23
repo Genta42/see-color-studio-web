@@ -531,6 +531,7 @@ body[data-screen="colours"] .toast { bottom: calc(var(--tabbar-h) + var(--safe-b
 .tslot button.tx { top: -8px; left: calc(50% + 10px); width: 22px; height: 22px; line-height: 22px; font-size: 14px; }
 .tslot button.tx::after { content: ''; position: absolute; inset: -6px; } /* easier to hit with a finger */
 .zoom-near.on { background: #fff; color: #111; }
+.zoom-near.on svg { stroke: #111; }
 #vizBefore { touch-action: none; user-select: none; -webkit-user-select: none; }
 .paint-panel { padding: 4px 0 12px; }
 .paint-panel .step-h { margin-top: 10px; }

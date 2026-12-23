@@ -1,5 +1,5 @@
 // SEE Color Studio · offline support. Bump VERSION whenever app files change.
-const VERSION = 'scs-v1.16';
+const VERSION = 'scs-v1.17';
 // the wall finder's big files (ai/): kept across versions, downloaded only when first used. New files there = new name here.
 const AI = 'scs-ai-1';
 const CORE = [

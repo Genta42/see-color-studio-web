@@ -969,6 +969,7 @@ function openFinishPanel() {
   const wall = h('input', { type: 'number', inputmode: 'decimal', min: '1', max: '30', step: '0.1', value: (painter.wallCm / 100).toFixed(1) });
   wall.addEventListener('change', () => { const v = parseFloat(wall.value); if (v > 0.5 && v < 40) painter.setWallHeight(v * 100); });
   const more = h('div', { class: 'fin-more' }, h('label', {}, 'ความสูงผนังในภาพ (เมตร)', wall),
+    h('button', { class: 'btn ghost', onclick: () => openCloseUp() }, 'ดูผิวผนังใกล้ ๆ'),
     h('button', { class: 'btn ghost', onclick: () => openCustomFinishForm() }, '+ เพิ่มลายใหม่จากรูปตัวอย่างจริง'));
   const place = h('div', { class: 'seg place-seg', role: 'radiogroup', 'aria-label': 'งานภายในหรือภายนอก' }, Object.entries(PLACE).map(([id, t]) => h('button', { 'data-place': id, onclick: () => { setPlace(id); openFinishPanel(); } }, t.th)));
   const refresh = () => {
@@ -1067,6 +1068,7 @@ function applyView() {
   $('#zoomOut').disabled = view.z <= 1;
   $('#zoomReset').hidden = view.z <= 1;
   $('#zoomLevel').textContent = view.z > 1 ? `${view.z.toFixed(1)}×` : '';
+  $('#zoomBtn').classList.toggle('on', view.z > 1); $('#zoomBtn').setAttribute('aria-pressed', String(view.z > 1));
   placeMarks();
 }
 function zoomAt(f, cx, cy) { // cx, cy: point in the photo box that stays put
@@ -1075,10 +1077,11 @@ function zoomAt(f, cx, cy) { // cx, cy: point in the photo box that stays put
 }
 function resetView() { view.z = 1; view.x = view.y = 0; applyView(); }
 const zoomCentre = f => { const cv = $('#vizCanvas'); zoomAt(f, cv.offsetWidth / 2, cv.offsetHeight / 2); };
-$('#zoomIn').addEventListener('click', () => { zoomCentre(1.6); if (view.z > 1) hint('ใช้สองนิ้วถ่างหรือหุบเพื่อซูม · ลากเพื่อเลื่อนภาพ'); });
+const zoomHint = () => { if (view.z > 1) hint('ใช้สองนิ้วถ่างหรือหุบเพื่อซูม · ลากเพื่อเลื่อนภาพ'); };
+$('#zoomIn').addEventListener('click', () => { zoomCentre(1.6); zoomHint(); });
 $('#zoomOut').addEventListener('click', () => zoomCentre(1 / 1.6));
 $('#zoomReset').addEventListener('click', resetView);
-$('#zoomNear').addEventListener('click', () => openCloseUp());
+$('#zoomBtn').addEventListener('click', () => { if (view.z > 1) resetView(); else { zoomCentre(2); zoomHint(); } }); // the photo itself: in, then back to the whole
 window.addEventListener('resize', () => applyView());
 
 // ---------- wall finder on the user's own photo (ℂ 〶010) ----------
@@ -1242,7 +1245,7 @@ function openCloseUp() {
     h('figure', {}, near, h('figcaption', {}, 'ใกล้ ๆ 30 × 30 ซม. (มองจากระยะครึ่งเมตร)')),
     f ? h('div', { class: 'card form fset' }, h('label', {}, h('span', {}, 'ความชัดของลาย ', gainOut), gainIn),
       h('p', { class: 'small muted' }, 'ค่าเริ่มต้น 160% เพื่อให้เห็นลายบนจอมือถือ · 100% = ตามลายที่วาดไว้')) : null,
-    h('p', { class: 'small muted' }, 'อยากดูบนภาพห้อง: ใช้สองนิ้วถ่างบนภาพ หรือกดปุ่ม + มุมขวาบนของภาพ')));
+    h('p', { class: 'small muted' }, 'อยากดูบนภาพห้อง: ใช้สองนิ้วถ่างบนภาพ หรือกดปุ่มซูมบนภาพ')));
   setTimeout(draw, 30);
 }
 function setGain(g) {

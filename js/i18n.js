@@ -107,7 +107,7 @@ const D = new Map(Object.entries({
   'ภาพจำลองผิวผนังขนาดจริง': 'Real-size surface preview', 'ผนัง 1.2 × 1.2 ม. (มองจากระยะ 2–3 ม.)': 'Wall 1.2 × 1.2 m (seen from 2–3 m)',
   'ใกล้ ๆ 30 × 30 ซม. (มองจากระยะครึ่งเมตร)': 'Close-up 30 × 30 cm (seen from half a metre)', 'ความชัดของลาย': 'Finish strength',
   'ค่าเริ่มต้น 160% เพื่อให้เห็นลายบนจอมือถือ': 'Default 160% so finishes show on a phone screen', '100% = ตามลายที่วาดไว้': '100% = as drawn',
-  'อยากดูบนภาพห้อง: ใช้สองนิ้วถ่างบนภาพ หรือกดปุ่ม + มุมขวาบนของภาพ': 'To look on the room photo: pinch with two fingers, or press + at the top right of the photo',
+  'อยากดูบนภาพห้อง: ใช้สองนิ้วถ่างบนภาพ หรือกดปุ่มซูมบนภาพ': 'To look on the room photo: pinch with two fingers, or press Zoom on the photo',
 
   // ---- paint type → shade → finish ----
   'ชนิดสี': 'Paint type', 'ชนิดสี SEE': 'SEE paint type', 'เลือกชนิดสี': 'Choose a paint type', 'เลือกชนิดสีก่อน': 'Choose a paint type first',
@@ -312,7 +312,7 @@ const P = [
   [/^โหลดฐานข้อมูลสีไม่ได้ \((.+)\)$/, (m, v) => `Couldn't load the colour data (${v})`],
   [/^(.+?)(?: ·)? ผิวเรียบ$/, (m, a) => `${tl(a)} · smooth`],
   [/^ลาย ?(.+)$/, (m, b) => (D.has(b.trim()) ? `${D.get(b.trim())} finish` : null)],
-  [/^(.+?) ?ลาย ?([^ ].*)$/, (m, a, b) => (D.has(b.trim()) ? `${tl(a)} · ${D.get(b.trim())} finish` : null)],
+  [/^(.+?)(?: ·)? ?ลาย ?([^ ].*)$/, (m, a, b) => (D.has(b.trim()) ? `${tl(a)} · ${D.get(b.trim())} finish` : null)],
   [/^(.+) \(สีทาทั่วไป\)$/, (m, a) => `${tl(a)} (regular paint)`],
 ];
 for (const [re, fn] of MORE_P) P.push([re, (...m) => fn(...m, tl)]);
